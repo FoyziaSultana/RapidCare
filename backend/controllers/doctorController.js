@@ -111,6 +111,37 @@ const deleteDoctor = async (req, res) => {
 
 };
 
+const getHospitalDoctors = async (req, res) => {
+
+    try {
+
+        const hospitalId = req.params.hospitalId;
+
+        const doctors = await DoctorModel.find({ hospitalId: hospitalId });
+            let lastUpdated = null;
+
+        if (doctors.length > 0) {
+
+            lastUpdated = doctors.reduce((latest, doctor) => {
+
+                if (!latest || doctor.updatedAt > latest) {
+                    return doctor.updatedAt;
+                }
+
+                return latest;
+
+            }, null);
+
+        }
+
+        return res.status(200).json({ message: "Doctors fetched successfully", success: true, doctors, lastUpdated});
+
+    } catch (error) {
+        return res.status(500).json({ message: "Server error", success: false });
+    }
+
+};
 
 
-module.exports = {addDoctor, getAllDoctors, updateDoctor, deleteDoctor};
+
+module.exports = {addDoctor, getAllDoctors, updateDoctor, deleteDoctor, getHospitalDoctors};

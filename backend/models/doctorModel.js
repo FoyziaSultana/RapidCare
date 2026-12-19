@@ -44,7 +44,7 @@ const doctorSchema = new mongoose.Schema({
         default: true
     }
 
-});
+}, { timestamps: true });
 
 const DoctorModel = mongoose.model("Doctors", doctorSchema);
 

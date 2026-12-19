@@ -253,6 +253,60 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
+.doctor-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+}
+
+.doctor-card {
+    background: white;
+    padding: 22px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.doctor-icon {
+    width: 50px;
+    height: 50px;
+    background: #ccfbf1;
+    color: #0f766e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+.doctor-card h3 {
+    color: #0f766e;
+    margin-bottom: 8px;
+}
+
+.doctor-card p {
+    color: #555;
+    margin: 8px 0;
+}
+
+.doctor-available {
+    display: inline-block;
+    background: #dcfce7;
+    color: #15803d;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.doctor-unavailable {
+    display: inline-block;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    margin-top: 10px;
+}
 
 @media (max-width: 450px) {
     .bed-list {

@@ -13,9 +13,9 @@ function Doctor() {
     const [doctors, setDoctors] = useState([]);
     const [permissionLoading, setPermissionLoading] = useState(true);
 
-    const getPermissions = () => {
+    const token = localStorage.getItem("token");
 
-        const token = localStorage.getItem("token");
+    const getPermissions = () => {
 
         fetch(`${import.meta.env.VITE_API_URL}/userPermission/permissions`, {
             headers: {
@@ -43,8 +43,6 @@ function Doctor() {
 
         try {
 
-            const token = localStorage.getItem("token");
-
             const response = await fetch(
                 `${import.meta.env.VITE_API_URL}/doctor/view`,
                 {
@@ -70,6 +68,38 @@ function Doctor() {
 
     };
 
+    const handleDelete = async (doctorId) => {
+
+    if (!window.confirm("Are you sure you want to delete this doctor?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `${import.meta.env.VITE_API_URL}/doctor/delete/${doctorId}`,
+            {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            }
+        );
+
+        const result = await response.json();
+
+        if (result.success) {
+            handleSuccess(result.message);
+            getAllDoctors();
+        } else {
+            handleError(result.message);
+        }
+
+    } catch (error) {
+        handleError("Something went wrong");
+    }
+
+};
+
     useEffect(() => {
 
         getAllDoctors();
@@ -82,7 +112,6 @@ function Doctor() {
     }
 
     return (
-
         <div className="doc-container">
 
             <div className="doc-list-header">
@@ -91,13 +120,9 @@ function Doctor() {
 
                 {hasPermission("add_doctor") && (
 
-                    <button
-                        className="create-doc-btn"
-                        onClick={() => navigate("/dashboard/doctors/add")}
-                    >
+                    <button className="create-doc-btn" onClick={() => navigate("/dashboard/doctors/add")}>
                         + Add Doctor
                     </button>
-
                 )}
 
             </div>
@@ -109,7 +134,6 @@ function Doctor() {
                     <table className="doc-table">
 
                         <thead>
-
                             <tr>
                                 <th>SL</th>
                                 <th>Doctor Name</th>
@@ -119,8 +143,8 @@ function Doctor() {
                                 <th>Phone</th>
                                 <th>Email</th>
                                 <th>Availability</th>
+                                <th>Action</th>
                             </tr>
-
                         </thead>
 
                         <tbody>
@@ -147,6 +171,21 @@ function Doctor() {
 
                                         <td>
                                             {doctor.available ? "Available" : "Unavailable"}
+                                        </td>
+                                        <td>
+                                            {hasPermission("update_doctor") && (
+                                                <button className="edit-btn"
+                                                    onClick={() => navigate(`/dashboard/doctors/update/${doctor._id}`)}
+                                                >
+                                                    Edit
+                                                </button>
+                                            )}
+
+                                            {hasPermission("delete_doctor") && (
+                                                <button className="delete-btn" onClick={() => handleDelete(doctor._id)}>
+                                                    Delete
+                                                </button>
+                                            )}
                                         </td>
 
                                     </tr>

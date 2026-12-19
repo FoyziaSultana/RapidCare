@@ -144,3 +144,59 @@
 .doc-table td {
     color: #444;
 }
+
+.doctor-update-time {
+    color: #6b7280;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.doctor-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.doctor-heading h2 {
+    font-size: 25px;
+    font-weight: 600;
+}
+
+.doctor-heading p {
+    margin: 5px 0 0;
+}
+
+.doctor-heading > p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+.edit-btn,
+.delete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-right: 7px;
+}
+
+.edit-btn {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.delete-btn {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.edit-btn:hover {
+    background: #bae6fd;
+}
+
+.delete-btn:hover {
+    background: #fecaca;
+}

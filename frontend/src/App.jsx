@@ -30,6 +30,7 @@ import About from "./pages/about_UI";
 import HospitalDetails from "./pages/hospitalDetails_UI";
 import Doctor from "./components/DashboardComponent/doctorManagement";
 import AddDoctor from "./components/DashboardComponent/addDoctor";
+import EditDoctor from "./components/DashboardComponent/editDoctor";
 
 function App() {
   return (
@@ -66,6 +67,7 @@ function App() {
             <Route path="bloods/update/:bloodId" element={<EditBlood/>} />
             <Route path="doctors" element={<Doctor />} />
             <Route path="doctors/add" element={<AddDoctor/>} />
+            <Route path="doctors/update/:doctorId" element={<EditDoctor/>} />
 
           </Route>
 
