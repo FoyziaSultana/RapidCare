@@ -120,6 +120,7 @@
     color: #777;
 }
 
+
 @media (max-width: 600px) {
     .amb-container {
         padding: 12px;

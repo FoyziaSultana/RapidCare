@@ -21,6 +21,7 @@ const medicalResourceRouter = require("./routes/medicalResourceRouter");
 const hospitalCardRouter = require("./routes/hospitalCardRouter");
 const ambulanceRouter = require("./routes/ambulanceRouter");
 const bloodRouter = require("./routes/bloodRouter");
+const doctorRouter = require("./routes/doctorRoute");
 
 //use json
 app.use(express.json());
@@ -40,6 +41,7 @@ app.use("/medicalResource", medicalResourceRouter);
 app.use("/hospital", hospitalCardRouter);
 app.use("/ambulance", ambulanceRouter);
 app.use("/blood", bloodRouter);
+app.use("/doctor", doctorRouter);
 
 app.get("/", (req, res) => {
     res.status(200).json({

@@ -120,7 +120,7 @@ function Sidebar() {
 
                 {hasPermission("view_doctor") && (
 
-                    <a href="#" className="sidebar-link">
+                    <a href="/dashboard/doctors" className="sidebar-link">
 
                         <Stethoscope size={19} />
 
