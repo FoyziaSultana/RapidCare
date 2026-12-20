@@ -78,16 +78,18 @@ const getAllBlood = async (req, res) => {
 
             bloods = await BloodModel.find({
                 hospitalId: req.params.hospitalId
-            });
+            }).sort({ updatedAt: -1 });
 
         } else {
 
-            bloods = await BloodModel.find() .populate("hospitalId", "hospitalName");
+            bloods = await BloodModel.find() .populate("hospitalId", "hospitalName").sort({ updatedAt: -1 });
         }
+
+        const lastUpdated = bloods.length > 0 ? bloods[0].updatedAt : null;
 
         return res.status(200).json({ success: true,
             message: "Blood information fetched successfully",
-            bloods: bloods
+            bloods: bloods, lastUpdated: lastUpdated
         });
 
     } catch (error) {

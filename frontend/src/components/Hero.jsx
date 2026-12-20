@@ -1,6 +1,7 @@
 import { Search, ArrowRight, LocateFixed, Siren, Activity, BedDouble, HeartPulse, Droplets, Ambulance, } from "lucide-react";
-
+import { useNavigate } from "react-router-dom";
 function Hero() {
+    const navigate = useNavigate();
     return (
         <section className=" bg-gradient-to-br from-slate-50 via-white to-teal-50/40" id="hero">
             <div className=" max-w-7xl mx-auto px-6">
@@ -65,7 +66,7 @@ function Hero() {
 
                         <div className="mt-4 flex items-center gap-3 flex-wrap">
 
-                            <button className="h-[42px] px-4 flex items-center gap-2 border border-slate-300 bg-white rounded-lg text-base font-semibold text-slate-700 hover:border-teal-400 hover:text-teal-600 transition-colors">
+                            <button onClick={() => navigate("/nearby-hospitals")} className="h-[42px] px-4 flex items-center gap-2 border border-slate-300 bg-white rounded-lg text-base font-semibold text-slate-700 hover:border-teal-400 hover:text-teal-600 transition-colors">
                                 <LocateFixed size={20} />
                                 Find hospitals near me
                             </button>

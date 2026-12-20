@@ -76,12 +76,15 @@ const viewMedicalResources = async (req, res) => {
             }
         }
 
-        const medicalResource = await medicalResourceModel.find({ hospitalId: hospitalId });
+        const medicalResource = await medicalResourceModel.find({hospitalId: hospitalId}).sort({ updatedAt: -1 });
+
+        const lastUpdated = medicalResource.length > 0 ? medicalResource[0].updatedAt : null;
 
         return res.status(200).json({
             message: "Medical resource information fetched successfully.",
             success: true,
-            medicalResource: medicalResource
+            medicalResource: medicalResource,
+            lastUpdated: lastUpdated
         });
 
     } catch (error) {
@@ -107,6 +110,7 @@ const updateMedicalResource = async (req, res) => {
         medicalResource.availableMedicalResource = availableMedicalResource;
         const occupiedMedicalResource = totalMedicalResource - availableMedicalResource;
         medicalResource.occupiedMedicalResource = occupiedMedicalResource;
+        medicalResource.updatedAt = new Date();
         await medicalResource.save();
 
         res.status(200).json({
@@ -139,4 +143,4 @@ const deleteMedicalResource = async (req, res) => {
     }
 };
 
-module.exports = { createMedicalResource, viewMedicalResources, updateMedicalResource, deleteMedicalResource};
+module.exports = { createMedicalResource, viewMedicalResources, updateMedicalResource, deleteMedicalResource };

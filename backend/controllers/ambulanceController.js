@@ -55,10 +55,35 @@ const addAmbulance = async (req, res) => {
 
 const getAllAmbulance = async (req, res) => {
     try {
-        const ambulances = await AmbulanceModel.find().populate("hospitalId", "hospitalName");
-        console.log("Ambulance Data:", ambulances);
+
+        let ambulances;
+
+        if (req.params.hospitalId) {
+
+            const hospital = await HospitalModel.findOne({
+                _id: req.params.hospitalId,
+                status: "approved"
+            });
+
+            if (!hospital) {
+                return res.status(404).json({
+                    message: "Hospital not found!",
+                    success: false
+                });
+            }
+
+            ambulances = await AmbulanceModel.find({
+                hospitalId: req.params.hospitalId
+            }).sort({ updatedAt: -1 });
+
+        } else {
+        ambulances = await AmbulanceModel.find().populate("hospitalId", "hospitalName").sort({ updatedAt: -1 }); 
+    }
+    const lastUpdated = ambulances.length > 0 ? ambulances[0].updatedAt : null;
+
+
         return res.status(200).json({
-            success: true, ambulances
+            success: true, ambulances,  lastUpdated: lastUpdated
         });
     }
     catch (error) {
@@ -94,6 +119,7 @@ const updateAmbulance = async (req, res) => {
         ambulance.vehicalNumber = vehicalNumber;
         ambulance.ambulanceDriverName = ambulanceDriverName;
         ambulance.ambulanceDriverPhone = ambulanceDriverPhone;
+        ambulance.updatedAt = Date.now();
         await ambulance.save();
 
         res.status(200).json({

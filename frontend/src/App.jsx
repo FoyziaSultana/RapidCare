@@ -31,6 +31,7 @@ import HospitalDetails from "./pages/hospitalDetails_UI";
 import Doctor from "./components/DashboardComponent/doctorManagement";
 import AddDoctor from "./components/DashboardComponent/addDoctor";
 import EditDoctor from "./components/DashboardComponent/editDoctor";
+import NearbyHospitals from "./pages/nearbyHospitals";
 
 function App() {
   return (
@@ -49,6 +50,7 @@ function App() {
           <Route path="/ambulances" element={<AmbulanceView />} />
           <Route path="/about" element={<About />} />
           <Route path="/hospital/:hospitalId" element={<HospitalDetails />} />
+          <Route path="/nearby-hospitals" element={<NearbyHospitals />} />
 
           <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute>}>
             <Route index element={<DashboardMainContent />} />

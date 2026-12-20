@@ -279,16 +279,15 @@ function HospitalRegistration() {
                             />
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setShowHospitalManager(false)}
-                        >
+                        <div className="Btn">
+                            <button type="button" onClick={() => setShowHospitalManager(false)} >
                             Back
                         </button>
 
                         <button type="submit">
                             Register
                         </button>
+                        </div>
                     </>
                 )}
 

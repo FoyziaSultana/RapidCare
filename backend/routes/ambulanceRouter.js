@@ -9,5 +9,6 @@ router.post("/add", authMiddleware, permissionMiddleware("add_ambulance"), addAm
 router.get("/view", authMiddleware, permissionMiddleware("view_ambulance"), getAllAmbulance);
 router.put("/update/:ambulanceId", authMiddleware, permissionMiddleware("update_ambulance"), updateAmbulance);
 router.delete("/delete/:ambulanceId", authMiddleware, permissionMiddleware("delete_ambulance"), deleteAmbulance);
+router.get("/view/:hospitalId", getAllAmbulance);
 
 module.exports = router;

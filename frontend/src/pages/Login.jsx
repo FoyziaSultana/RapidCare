@@ -55,7 +55,7 @@ function Login() {
         }
     }
     return (
-        <div className="container">
+        <div className="auth-container">
 
             <form onSubmit={handleLogin}>
                 <h1>Login</h1>

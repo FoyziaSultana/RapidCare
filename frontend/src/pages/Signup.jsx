@@ -62,7 +62,7 @@ function Signup() {
         }
     }
     return (
-        <div className="container">
+        <div className="auth-container">
 
             <div className="optionBtn">
                 <button type="button" onClick={() => setRegisterType("user")} > User Register </button>
@@ -70,7 +70,7 @@ function Signup() {
             </div>
             {registerType==="user" ?
             (
-                <form onSubmit={handleSignUp}>
+                <form className="user-form" onSubmit={handleSignUp}>
                 <h1>Signup</h1>
                 <div>
                     <label htmlFor='UserName'>Name</label>

@@ -42,6 +42,7 @@ const getApprovedHospitals = async (req, res) => {
                     hospitalType: hospital.hospitalType,
                     hospitalAddress: hospital.hospitalAddress,
                     hospitalPhone: hospital.hospitalPhone,
+                    hospitalLocation: hospital.hospitalLocation,
                     bedInfo,
                     ambulances
                 };
