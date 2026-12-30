@@ -24,7 +24,24 @@ const ambulanceSchema = new Schema({
         type: String,
         required: true
     },
-    
+
+    baseFare: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+
+    pricePerKm: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+
+    availabilityStatus: {
+        type: String,
+        enum: ["Available", "Unavailable"],
+        default: "Available"
+    },
 
     createdAt: {
         type: Date,

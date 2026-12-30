@@ -14,7 +14,8 @@ function AddBed() {
     const [bedInfo, setBedInfo] = useState({
         bedType: "General",
         totalBeds: "",
-        availableBeds: ""
+        availableBeds: "",
+        pricePerDay: ""
     });
 
     useEffect(() => {
@@ -46,9 +47,9 @@ function AddBed() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const { bedType, totalBeds, availableBeds } = bedInfo;
+        const { bedType, totalBeds, availableBeds, pricePerDay } = bedInfo;
 
-        if (totalBeds === "" || availableBeds === "") {
+        if (totalBeds === "" || availableBeds === "" || pricePerDay === "") {
             return handleError("Fillup all information");
         }
 
@@ -60,6 +61,10 @@ function AddBed() {
             Number(availableBeds) > Number(totalBeds)
         ) {
             return handleError("Please enter valid bed numbers");
+        }
+
+        if (Number(pricePerDay) < 0 || !Number.isFinite(Number(pricePerDay))) {
+            return handleError("Please enter a valid bed price");
         }
 
         try {
@@ -76,7 +81,8 @@ function AddBed() {
                     body: JSON.stringify({
                         bedType,
                         totalBeds: Number(totalBeds),
-                        availableBeds: Number(availableBeds)
+                        availableBeds: Number(availableBeds),
+                        pricePerDay: Number(pricePerDay)
                     })
                 }
             );
@@ -152,6 +158,20 @@ function AddBed() {
                             step="1"
                             placeholder="Enter available beds"
                             value={bedInfo.availableBeds}
+                            onChange={handleChange}
+                        />
+                    </div>
+
+                    <div>
+                        <label>Price Per Day (৳)</label>
+
+                        <input
+                            type="number"
+                            name="pricePerDay"
+                            min="0"
+                            step="0.01"
+                            placeholder="Enter price per day"
+                            value={bedInfo.pricePerDay}
                             onChange={handleChange}
                         />
                     </div>

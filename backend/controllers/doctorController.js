@@ -60,7 +60,7 @@ const updateDoctor = async (req, res) => {
         }
 
         const { doctorName, doctorRegistrationNo, specialization, experiance,
-            doctorPhone, doctorEmail, available
+            doctorPhone, doctorEmail, available, appointmentFee
         } = req.body;
 
         doctor.doctorName = doctorName;
@@ -70,6 +70,7 @@ const updateDoctor = async (req, res) => {
         doctor.doctorPhone = doctorPhone;
         doctor.doctorEmail = doctorEmail;
         doctor.available = available;
+        doctor.appointmentFee = Number(appointmentFee);
 
         await doctor.save();
 

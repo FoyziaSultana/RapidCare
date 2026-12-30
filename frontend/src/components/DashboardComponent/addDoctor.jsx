@@ -18,6 +18,7 @@ function AddDoctor() {
         experiance: "",
         doctorPhone: "",
         doctorEmail: "",
+        appointmentFee: "",
         available: true
     });
 
@@ -71,7 +72,8 @@ function AddDoctor() {
                         doctors: [
                             {
                                 ...doctorInfo,
-                                experiance: Number(doctorInfo.experiance)
+                                experiance: Number(doctorInfo.experiance),
+                                appointmentFee: Number(doctorInfo.appointmentFee)
                             }
                         ]
                     })
@@ -112,26 +114,26 @@ function AddDoctor() {
 
                     <div className="doc-fields">
                         <div>
-                        <label>Doctor Name</label>
+                            <label>Doctor Name</label>
 
-                        <input type="text" name="doctorName" placeholder="Enter doctor name"
-                            value={doctorInfo.doctorName} onChange={handleChange}
-                        />
-                    </div>
+                            <input type="text" name="doctorName" placeholder="Enter doctor name"
+                                value={doctorInfo.doctorName} onChange={handleChange}
+                            />
+                        </div>
 
-                    <div>
-                        <label>Registration Number</label>
+                        <div>
+                            <label>Registration Number</label>
 
-                        <input type="text" name="doctorRegistrationNo"
-                            placeholder="Enter registration number"
-                            value={doctorInfo.doctorRegistrationNo} onChange={handleChange}
-                        />
-                    </div>
+                            <input type="text" name="doctorRegistrationNo"
+                                placeholder="Enter registration number"
+                                value={doctorInfo.doctorRegistrationNo} onChange={handleChange}
+                            />
+                        </div>
 
-                    <div>
-                        <label>Specialization</label>
+                        <div>
+                            <label>Specialization</label>
 
-                        <select name="specialization" value={doctorInfo.specialization} onChange={handleChange}>
+                            <select name="specialization" value={doctorInfo.specialization} onChange={handleChange}>
                                 <option value="">Select Specialization</option>
                                 <option value="Cardiology">Cardiology</option>
                                 <option value="Neurology">Neurology</option>
@@ -152,56 +154,65 @@ function AddDoctor() {
                                 <option value="General Surgery">General Surgery</option>
                                 <option value="Anesthesiology">Anesthesiology</option>
                                 <option value="Emergency Medicine">Emergency Medicine</option>
-                        </select>
-                    </div>
+                            </select>
+                        </div>
 
-                    <div>
-                        <label>Experience (Years)</label>
+                        <div>
+                            <label>Experience (Years)</label>
 
-                        <input type="number" name="experiance" placeholder="Enter experience"
-                            value={doctorInfo.experiance} onChange={handleChange}
-                        />
-                    </div>
+                            <input type="number" name="experiance" placeholder="Enter experience"
+                                value={doctorInfo.experiance} onChange={handleChange}
+                            />
+                        </div>
 
-                    <div>
-                        <label>Phone Number</label>
+                        <div>
+                            <label>Phone Number</label>
 
-                        <input type="text" name="doctorPhone" placeholder="Enter phone number"
-                            value={doctorInfo.doctorPhone} onChange={handleChange}
-                        />
-                    </div>
+                            <input type="text" name="doctorPhone" placeholder="Enter phone number"
+                                value={doctorInfo.doctorPhone} onChange={handleChange}
+                            />
+                        </div>
 
-                    <div>
-                        <label>Email</label>
+                        <div>
+                            <label>Email</label>
 
-                        <input type="email" name="doctorEmail" placeholder="Enter email address"
-                            value={doctorInfo.doctorEmail} onChange={handleChange}
-                        />
-                    </div>
+                            <input type="email" name="doctorEmail" placeholder="Enter email address"
+                                value={doctorInfo.doctorEmail} onChange={handleChange}
+                            />
+                        </div>
 
-                    <div>
-                        <label>Availability</label>
+                        <div>
+                            <label>Appointment Fee (৳)</label>
 
-                        <select name="available" value={doctorInfo.available}
-                            onChange={(e) =>
-                                setDoctorInfo({
-                                    ...doctorInfo,
-                                    available: e.target.value === "true"
-                                })
-                            }
-                        >
-                            <option value="true">Available</option>
-                            <option value="false">Not Available</option>
-                        </select>
-                    </div>
+                            <input type="number" name="appointmentFee" min="0" step="0.01"
+                                placeholder="Enter appointment fee"
+                                value={doctorInfo.appointmentFee} onChange={handleChange}
+                            />
+                        </div>
+
+                        <div>
+                            <label>Availability</label>
+
+                            <select name="available" value={doctorInfo.available}
+                                onChange={(e) =>
+                                    setDoctorInfo({
+                                        ...doctorInfo,
+                                        available: e.target.value === "true"
+                                    })
+                                }
+                            >
+                                <option value="true">Available</option>
+                                <option value="false">Not Available</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div className="btn">
                         <button type="submit">Add Doctor</button>
 
-                    <button type="button" className="cancel-btn" onClick={() => navigate("/dashboard/doctors")} >
-                        Cancel
-                    </button>
+                        <button type="button" className="cancel-btn" onClick={() => navigate("/dashboard/doctors")} >
+                            Cancel
+                        </button>
                     </div>
 
                 </form>

@@ -14,7 +14,8 @@ function AddMedicalResource() {
     const [medicalResourceInfo, setMedicalResourceInfo] = useState({
         medicalResourceName: "",
         totalMedicalResource: "",
-        availableMedicalResource: ""
+        availableMedicalResource: "",
+        pricePerHour: ""
     });
 
     useEffect(() => {
@@ -54,13 +55,13 @@ function AddMedicalResource() {
         const {
             medicalResourceName,
             totalMedicalResource,
-            availableMedicalResource
+            availableMedicalResource,
+            pricePerHour
         } = medicalResourceInfo;
 
         if (
-            medicalResourceName.trim() === "" ||
-            totalMedicalResource === "" ||
-            availableMedicalResource === ""
+            medicalResourceName.trim() === "" || totalMedicalResource === "" ||
+            availableMedicalResource === "" || pricePerHour === ""
         ) {
             return handleError("Fillup all information");
         }
@@ -73,6 +74,10 @@ function AddMedicalResource() {
             Number(availableMedicalResource) > Number(totalMedicalResource)
         ) {
             return handleError("Please enter valid resource numbers");
+        }
+
+        if (Number(pricePerHour) < 0 || !Number.isFinite(Number(pricePerHour))) {
+            return handleError("Please enter a valid resource price");
         }
 
         try {
@@ -90,7 +95,8 @@ function AddMedicalResource() {
                     body: JSON.stringify({
                         medicalResourceName,
                         totalMedicalResource: Number(totalMedicalResource),
-                        availableMedicalResource: Number(availableMedicalResource)
+                        availableMedicalResource: Number(availableMedicalResource),
+                        pricePerHour: Number(pricePerHour)
                     })
                 }
             );
@@ -162,6 +168,15 @@ function AddMedicalResource() {
                             placeholder="Enter available resources"
                             value={medicalResourceInfo.availableMedicalResource}
                             onChange={handleChange}
+                        />
+                    </div>
+
+                    <div>
+                        <label>Price Per Hour (৳)</label>
+
+                        <input type="number" name="pricePerHour" min="0" step="0.01"
+                            placeholder="Enter price per hour"
+                            value={medicalResourceInfo.pricePerHour} onChange={handleChange}
                         />
                     </div>
 

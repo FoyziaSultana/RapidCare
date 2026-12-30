@@ -3,7 +3,7 @@ const UserModel = require("../models/userSchema");
 const HospitalModel = require("../models/HospitalRegisterModel");
 const addAmbulance = async (req, res) => {
     try {
-        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, hospitalId } = req.body;
+        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, hospitalId, baseFare, pricePerKm } = req.body;
         const user = await UserModel.findById(req.user._id).populate("roles", "roleName");
         if (!user) {
             return res.status(404).json({
@@ -36,14 +36,13 @@ const addAmbulance = async (req, res) => {
             });
         }
 
-        const ambulance = new AmbulanceModel({ hospitalId: selectedHospitalId, vehicalNumber, ambulanceDriverName, ambulanceDriverPhone });
+        const ambulance = new AmbulanceModel({ hospitalId: selectedHospitalId, vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, baseFare: Number(baseFare), pricePerKm: Number(pricePerKm) });
         await ambulance.save();
         res.status(200).json({
             message: "Ambulance added succesfully.", success: true
         });
 
     } catch (error) {
-        console.log(error);
         res.status(500).json({
 
             message: "Server error!", success: false
@@ -77,17 +76,16 @@ const getAllAmbulance = async (req, res) => {
             }).sort({ updatedAt: -1 });
 
         } else {
-        ambulances = await AmbulanceModel.find().populate("hospitalId", "hospitalName").sort({ updatedAt: -1 }); 
-    }
-    const lastUpdated = ambulances.length > 0 ? ambulances[0].updatedAt : null;
+            ambulances = await AmbulanceModel.find().populate("hospitalId", "hospitalName").sort({ updatedAt: -1 });
+        }
+        const lastUpdated = ambulances.length > 0 ? ambulances[0].updatedAt : null;
 
 
         return res.status(200).json({
-            success: true, ambulances,  lastUpdated: lastUpdated
+            success: true, ambulances, lastUpdated: lastUpdated
         });
     }
     catch (error) {
-        console.log(error);
         return res.status(500).json({
             success: false, message: "Failed to get ambulances"
         });
@@ -97,7 +95,7 @@ const getAllAmbulance = async (req, res) => {
 const updateAmbulance = async (req, res) => {
     try {
         const { ambulanceId } = req.params;
-        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone } = req.body;
+        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, baseFare, pricePerKm } = req.body;
         const user = await UserModel.findById(req.user._id);
         if (!user) {
             return res.status(404).json({ message: "User not found!", success: false });
@@ -119,6 +117,8 @@ const updateAmbulance = async (req, res) => {
         ambulance.vehicalNumber = vehicalNumber;
         ambulance.ambulanceDriverName = ambulanceDriverName;
         ambulance.ambulanceDriverPhone = ambulanceDriverPhone;
+        ambulance.baseFare = Number(baseFare);
+        ambulance.pricePerKm = Number(pricePerKm);
         ambulance.updatedAt = Date.now();
         await ambulance.save();
 

@@ -32,7 +32,8 @@ function EditAmbulance() {
                 }
 
             })
-            .catch(error => {( error);
+            .catch(error => {
+                (error);
             })
             .finally(() => {
                 setPermissionLoading(false);
@@ -90,15 +91,20 @@ function EditAmbulance() {
 
         e.preventDefault();
 
-        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone } = ambulanceInfo;
+        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, baseFare, pricePerKm } = ambulanceInfo;
 
-        if ( vehicalNumber.trim() === "" || ambulanceDriverName.trim() === "" || ambulanceDriverPhone.trim() === ""
+        if (vehicalNumber.trim() === "" || ambulanceDriverName.trim() === "" || ambulanceDriverPhone.trim() === ""
         ) {
             return handleError("Fillup all information");
         }
 
         if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(ambulanceDriverPhone.trim())) {
             return handleError("Please enter a valid driver phone number");
+        }
+        if (baseFare === "" || pricePerKm === "" || baseFare === undefined || pricePerKm === undefined ||
+            !Number.isFinite(Number(baseFare)) || !Number.isFinite(Number(pricePerKm)) || Number(baseFare) < 0 ||
+            Number(pricePerKm) < 0) {
+            return handleError("Please enter valid ambulance prices");
         }
 
         try {
@@ -116,7 +122,9 @@ function EditAmbulance() {
                     body: JSON.stringify({
                         vehicalNumber: vehicalNumber.trim(),
                         ambulanceDriverName: ambulanceDriverName.trim(),
-                        ambulanceDriverPhone: ambulanceDriverPhone.trim()
+                        ambulanceDriverPhone: ambulanceDriverPhone.trim(),
+                        baseFare: Number(baseFare),
+                        pricePerKm: Number(pricePerKm)
                     })
                 }
             );
@@ -169,40 +177,54 @@ function EditAmbulance() {
 
                 <form onSubmit={updateAmbulance}>
 
-                    <label>Vehicle Number</label>
+                    <div className="ambulance-fields">
 
-                    <input type="text" name="vehicalNumber"
-                        value={ambulanceInfo.vehicalNumber}
-                        onChange={handleChange}
-                    />
+                        <div>
+                            <label>Vehicle Number</label>
+                            <input type="text" name="vehicalNumber"
+                                value={ambulanceInfo.vehicalNumber} onChange={handleChange}
+                            />
+                        </div>
 
+                        <div>
+                            <label>Driver Name</label>
+                            <input type="text" name="ambulanceDriverName"
+                                value={ambulanceInfo.ambulanceDriverName} onChange={handleChange}
+                            />
+                        </div>
 
-                    <label>Driver Name</label>
+                        <div>
+                            <label>Driver Phone</label>
+                            <input type="tel" name="ambulanceDriverPhone"
+                                value={ambulanceInfo.ambulanceDriverPhone} onChange={handleChange}
+                            />
+                        </div>
 
-                    <input type="text" name="ambulanceDriverName"
-                        value={ambulanceInfo.ambulanceDriverName}
-                        onChange={handleChange}
-                    />
+                        <div>
+                            <label>Base Fare (৳)</label>
+                            <input
+                                type="number" name="baseFare" min="0" step="0.01"
+                                value={ambulanceInfo.baseFare ?? ""} onChange={handleChange}
+                            />
+                        </div>
 
+                        <div>
+                            <label>Price Per KM (৳)</label>
+                            <input type="number" name="pricePerKm" min="0" step="0.01"
+                                value={ambulanceInfo.pricePerKm ?? ""} onChange={handleChange}
+                            />
+                        </div>
 
-                    <label>Driver Phone</label>
+                    </div>
 
-                    <input type="tel" name="ambulanceDriverPhone"
-                        value={ambulanceInfo.ambulanceDriverPhone}
-                        onChange={handleChange}
-                    />
-
-
-                    <div className="edit-buttons">
-
-                        <button type="submit" className="update-btn">
+                    <div className="ambulance-buttons">
+                        <button type="submit" className="Aupdate-btn">
                             Update
                         </button>
 
-                        <button type="button" className="cancel-btn" onClick={() => navigate("/dashboard/ambulances")} >
+                        <button type="button" className="Acancel-btn" onClick={() => navigate("/dashboard/ambulances")} >
                             Cancel
                         </button>
-
                     </div>
 
                 </form>

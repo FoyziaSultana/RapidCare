@@ -31,6 +31,12 @@ const medicalResourceSchema = new Schema({
         required: true,
         min: 0
     },
+    
+    pricePerHour: {
+        type: Number,
+        required: true,
+        min: 0
+    },
 
     createdAt: {
         type: Date,

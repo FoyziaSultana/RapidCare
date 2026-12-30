@@ -12,6 +12,8 @@ function EditBed() {
 
     const [permissions, setPermissions] = useState([]);
     const [bedInfo, setBedInfo] = useState(null);
+    const [permissionLoading, setPermissionLoading] = useState(true);
+    const [bedLoading, setBedLoading] = useState(true);
 
     useEffect(() => {
 
@@ -89,9 +91,9 @@ function EditBed() {
 
         e.preventDefault();
 
-        const { bedType, totalBeds, availableBeds } = bedInfo;
+        const { bedType, totalBeds, availableBeds, pricePerDay } = bedInfo;
 
-        if (totalBeds === "" || availableBeds === "") {
+        if (totalBeds === "" || availableBeds === "" || pricePerDay === "" || pricePerDay === undefined) {
             return handleError("Fillup all information");
         }
 
@@ -103,6 +105,10 @@ function EditBed() {
             Number(availableBeds) > Number(totalBeds)
         ) {
             return handleError("Please enter valid bed numbers");
+        }
+
+        if (Number(pricePerDay) < 0 || !Number.isFinite(Number(pricePerDay))) {
+            return handleError("Please enter a valid bed price");
         }
 
         try {
@@ -120,7 +126,8 @@ function EditBed() {
                     body: JSON.stringify({
                         bedType,
                         totalBeds: Number(totalBeds),
-                        availableBeds: Number(availableBeds)
+                        availableBeds: Number(availableBeds),
+                        pricePerDay: Number(pricePerDay)
                     })
                 }
             );
@@ -202,8 +209,13 @@ function EditBed() {
 
                     <label>Available Beds</label>
 
-                    <input type="number" name="availableBeds" min="0" step="1" value={bedInfo.availableBeds} onChange={handleChange}/>
+                    <input type="number" name="availableBeds" min="0" step="1" value={bedInfo.availableBeds} onChange={handleChange} />
 
+                    <label>Price Per Day (৳)</label>
+
+                    <input type="number" name="pricePerDay" min="0" step="0.01"
+                        placeholder="Enter price per day" value={bedInfo.pricePerDay ?? ""} onChange={handleChange}
+                    />
 
                     <div className="edit-buttons">
 

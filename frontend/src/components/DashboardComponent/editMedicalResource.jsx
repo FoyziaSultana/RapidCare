@@ -94,13 +94,14 @@ function EditMedicalResource() {
         const {
             medicalResourceName,
             totalMedicalResource,
-            availableMedicalResource
+            availableMedicalResource,
+            pricePerHour
         } = medicalResourceInfo;
 
         if (
             medicalResourceName.trim() === "" ||
             totalMedicalResource === "" ||
-            availableMedicalResource === ""
+            availableMedicalResource === "" || pricePerHour === "" || pricePerHour === undefined
         ) {
             return handleError("Fillup all information");
         }
@@ -113,6 +114,10 @@ function EditMedicalResource() {
             Number(availableMedicalResource) > Number(totalMedicalResource)
         ) {
             return handleError("Please enter valid resource numbers");
+        }
+
+        if (!Number.isFinite(Number(pricePerHour)) || Number(pricePerHour) < 0) {
+            return handleError("Please enter a valid resource price");
         }
 
         try {
@@ -130,7 +135,8 @@ function EditMedicalResource() {
                     body: JSON.stringify({
                         medicalResourceName,
                         totalMedicalResource: Number(totalMedicalResource),
-                        availableMedicalResource: Number(availableMedicalResource)
+                        availableMedicalResource: Number(availableMedicalResource),
+                        pricePerHour: Number(pricePerHour)
                     })
                 }
             );
@@ -216,6 +222,12 @@ function EditMedicalResource() {
                         step="1"
                         value={medicalResourceInfo.availableMedicalResource}
                         onChange={handleChange}
+                    />
+
+                    <label>Price Per Hour (৳)</label>
+
+                    <input type="number" name="pricePerHour" min="0" step="0.01"
+                        value={medicalResourceInfo.pricePerHour ?? ""} onChange={handleChange}
                     />
 
 

@@ -32,6 +32,12 @@ const bedSchema = new Schema({
         required: true,
         min: 0
     },
+    
+    pricePerDay: {
+        type: Number,
+        required: true,
+        min: 0
+    },
 
     createdAt: {
         type: Date,

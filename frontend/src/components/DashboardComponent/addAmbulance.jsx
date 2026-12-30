@@ -15,7 +15,9 @@ function AddAmbulance() {
         vehicalNumber: "",
         ambulanceDriverName: "",
         ambulanceDriverPhone: "",
-        hospitalId: ""
+        hospitalId: "",
+        baseFare: "",
+        pricePerKm: ""
     });
     const [hospitals, setHospitals] = useState([]);
 
@@ -62,14 +64,19 @@ function AddAmbulance() {
 
         e.preventDefault();
 
-        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, hospitalId } = ambulanceInfo;
+        const { vehicalNumber, ambulanceDriverName, ambulanceDriverPhone, hospitalId, baseFare, pricePerKm } = ambulanceInfo;
 
-        if ( vehicalNumber.trim() === "" || ambulanceDriverName.trim() === "" || ambulanceDriverPhone.trim() === "") {
+        if (vehicalNumber.trim() === "" || ambulanceDriverName.trim() === "" || ambulanceDriverPhone.trim() === "") {
             return handleError("Fillup all information");
         }
 
         if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(ambulanceDriverPhone.trim())) {
             return handleError("Please enter a valid driver phone number");
+        }
+
+        if (baseFare === "" || pricePerKm === "" || !Number.isFinite(Number(baseFare)) ||
+            !Number.isFinite(Number(pricePerKm)) || Number(baseFare) < 0 || Number(pricePerKm) < 0) {
+            return handleError("Please enter valid ambulance prices");
         }
 
         try {
@@ -88,7 +95,9 @@ function AddAmbulance() {
                         vehicalNumber: vehicalNumber.trim(),
                         ambulanceDriverName: ambulanceDriverName.trim(),
                         ambulanceDriverPhone: ambulanceDriverPhone.trim(),
-                        hospitalId
+                        hospitalId,
+                        baseFare: Number(baseFare),
+                        pricePerKm: Number(pricePerKm)
                     })
                 }
             );
@@ -134,7 +143,8 @@ function AddAmbulance() {
                 <form onSubmit={handleSubmit}>
 
                     <h1>Add Ambulance</h1>
-                    <div>
+                    <div className="ambulance-fields">
+                        <div>
                         <label>Hospital Name</label>
 
                         <select name="hospitalId" value={ambulanceInfo.hospitalId || ""} onChange={handleChange} >
@@ -152,7 +162,7 @@ function AddAmbulance() {
                         <label>Vehicle Number</label>
 
                         <input type="text" name="vehicalNumber"
-                        placeholder="Enter vehicle number" value={ambulanceInfo.vehicalNumber} onChange={handleChange}
+                            placeholder="Enter vehicle number" value={ambulanceInfo.vehicalNumber} onChange={handleChange}
                         />
                     </div>
 
@@ -175,14 +185,30 @@ function AddAmbulance() {
                             onChange={handleChange}
                         />
                     </div>
+                    <div>
+                        <label>Base Fare (৳)</label>
 
-                    <button type="submit">
+                        <input type="number" name="baseFare" min="0" step="0.01"
+                            placeholder="Enter base fare" value={ambulanceInfo.baseFare} onChange={handleChange}
+                        />
+                    </div>
+
+                    <div>
+                        <label>Price Per KM (৳)</label>
+
+                        <input type="number" name="pricePerKm" min="0" step="0.01"
+                            placeholder="Enter price per km" value={ambulanceInfo.pricePerKm} onChange={handleChange}
+                        />
+                    </div>
+
+                    <button type="submit" className="Aadd-btn">
                         Add Ambulance
                     </button>
 
-                    <button type="button" className="cancel-btn" onClick={() => navigate("/dashboard/ambulance")} >
+                    <button type="button" className="Acancel-btn" onClick={() => navigate("/dashboard/ambulance")} >
                         Cancel
                     </button>
+                    </div>
 
                 </form>
 

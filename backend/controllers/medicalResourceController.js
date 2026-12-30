@@ -3,7 +3,7 @@ const UserModel = require("../models/userSchema");
 const HospitalModel = require("../models/HospitalRegisterModel");
 const createMedicalResource = async (req, res) => {
     try {
-        const { medicalResourceName, totalMedicalResource, availableMedicalResource } = req.body;
+        const { medicalResourceName, totalMedicalResource, availableMedicalResource, pricePerHour } = req.body;
         const user = await UserModel.findById(req.user._id);
         if (!user) {
             return res.status(404).json({
@@ -24,14 +24,13 @@ const createMedicalResource = async (req, res) => {
         }
         const occupiedMedicalResource = totalMedicalResource - availableMedicalResource;
 
-        const medicalResource = new medicalResourceModel({ hospitalId, medicalResourceName, totalMedicalResource, occupiedMedicalResource, availableMedicalResource });
+        const medicalResource = new medicalResourceModel({ hospitalId, medicalResourceName, totalMedicalResource, occupiedMedicalResource, availableMedicalResource, pricePerHour: Number(pricePerHour) });
         await medicalResource.save();
         res.status(200).json({
             message: "Medical resource created successfully.", success: true
         });
 
     } catch (error) {
-        console.log(error);
         res.status(500).json({
 
             message: "Server error!", success: false
@@ -97,7 +96,7 @@ const viewMedicalResources = async (req, res) => {
 const updateMedicalResource = async (req, res) => {
     try {
         const { medicalResourceId } = req.params;
-        const { medicalResourceName, totalMedicalResource, availableMedicalResource } = req.body;
+        const { medicalResourceName, totalMedicalResource, availableMedicalResource, pricePerHour } = req.body;
 
         const medicalResource = await medicalResourceModel.findById(medicalResourceId);
 
@@ -108,6 +107,7 @@ const updateMedicalResource = async (req, res) => {
         medicalResource.medicalResourceName = medicalResourceName;
         medicalResource.totalMedicalResource = totalMedicalResource;
         medicalResource.availableMedicalResource = availableMedicalResource;
+        medicalResource.pricePerHour = Number(pricePerHour);
         const occupiedMedicalResource = totalMedicalResource - availableMedicalResource;
         medicalResource.occupiedMedicalResource = occupiedMedicalResource;
         medicalResource.updatedAt = new Date();

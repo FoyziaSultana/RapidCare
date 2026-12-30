@@ -17,6 +17,7 @@ function EditDoctor() {
         experiance: "",
         doctorPhone: "",
         doctorEmail: "",
+        appointmentFee: "",
         available: true
     });
 
@@ -180,6 +181,14 @@ function EditDoctor() {
                             <label>Email</label>
                             <input type="email" name="doctorEmail" placeholder="Enter email address"
                                 value={doctor.doctorEmail} onChange={handleChange}
+                            />
+                        </div>
+
+                        <div>
+                            <label>Appointment Fee (৳)</label>
+                            <input type="number" name="appointmentFee" min="0" step="0.01"
+                                placeholder="Enter appointment fee"
+                                value={doctor.appointmentFee ?? ""} onChange={handleChange}
                             />
                         </div>
 

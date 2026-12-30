@@ -28,6 +28,12 @@ const bloodSchema = new Schema({
         min: 0
     },
 
+    pricePerBag: {
+        type: Number,
+        required: true,
+        min: 0
+    },
+
     createdAt: {
         type: Date,
         default: Date.now

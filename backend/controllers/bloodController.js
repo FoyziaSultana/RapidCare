@@ -7,7 +7,7 @@ const addBlood = async (req, res) => {
 
     try {
 
-        const { bloodGroup, totalBags, availableBags, hospitalId } = req.body;
+        const { bloodGroup, totalBags, availableBags, pricePerBag, hospitalId } = req.body;
 
         const user = await UserModel.findById(req.user._id).populate("roles", "roleName");
 
@@ -46,7 +46,7 @@ const addBlood = async (req, res) => {
             return res.status(400).json({ message: "Please enter valid blood bag numbers!", success: false });
         }
 
-        const blood = new BloodModel({ hospitalId: selectedHospitalId, bloodGroup, totalBags: Number(totalBags), availableBags: Number(availableBags) });
+        const blood = new BloodModel({ hospitalId: selectedHospitalId, bloodGroup, totalBags: Number(totalBags), availableBags: Number(availableBags), pricePerBag: Number(pricePerBag) });
 
         await blood.save();
 
@@ -100,7 +100,7 @@ const getAllBlood = async (req, res) => {
 const updateBlood = async (req, res) => {
     try {
         const { bloodId } = req.params;
-        const { bloodGroup, totalBags, availableBags } = req.body;
+        const { bloodGroup, totalBags, availableBags, pricePerBag } = req.body;
 
         const user = await UserModel.findById(req.user._id).populate("roles", "roleName");
 
@@ -140,6 +140,7 @@ const updateBlood = async (req, res) => {
         blood.bloodGroup = bloodGroup;
         blood.totalBags = Number(totalBags);
         blood.availableBags = Number(availableBags);
+        blood.pricePerBag = Number(pricePerBag);
         blood.updatedAt = Date.now();
 
         await blood.save();

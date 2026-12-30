@@ -3,7 +3,7 @@ const UserModel = require("../models/userSchema");
 const HospitalModel = require("../models/HospitalRegisterModel");
 const createBed = async (req, res) => {
     try {
-        const { bedType, totalBeds, availableBeds } = req.body;
+        const { bedType, totalBeds, availableBeds, pricePerDay } = req.body;
         const user = await UserModel.findById(req.user._id);
         if (!user) {
             return res.status(404).json({
@@ -24,14 +24,13 @@ const createBed = async (req, res) => {
         }
         const occupiedBeds = totalBeds - availableBeds;
 
-        const bed = new BedModel({ hospitalId, bedType, totalBeds, occupiedBeds, availableBeds });
+        const bed = new BedModel({ hospitalId, bedType, totalBeds, occupiedBeds, availableBeds,  pricePerDay: Number(pricePerDay) });
         await bed.save();
         res.status(200).json({
             message: "Bed created succesfully.", success: true
         });
 
     } catch (error) {
-        console.log(error);
         res.status(500).json({
 
             message: "Server error!", success: false
@@ -76,7 +75,7 @@ const viewBeds = async (req, res) => {
 const updateBed = async (req, res) => {
     try {
         const { bedId } = req.params;
-        const { totalBeds, availableBeds } = req.body;
+        const { totalBeds, availableBeds, pricePerDay} = req.body;
 
         const bed = await BedModel.findById(bedId);
 
@@ -86,6 +85,7 @@ const updateBed = async (req, res) => {
 
         bed.totalBeds = totalBeds;
         bed.availableBeds = availableBeds;
+        bed.pricePerDay = Number(pricePerDay);
         const occupiedBeds = totalBeds - availableBeds;
         bed.occupiedBeds = occupiedBeds;
         await bed.save();

@@ -16,6 +16,7 @@ function AddBlood() {
         bloodGroup: "",
         totalBags: "",
         availableBags: "",
+        pricePerBag: "",
         hospitalId: ""
     });
 
@@ -62,14 +63,18 @@ function AddBlood() {
 
         e.preventDefault();
 
-        const { bloodGroup, totalBags, availableBags, hospitalId } = bloodInfo;
+        const { bloodGroup, totalBags, availableBags, pricePerBag, hospitalId } = bloodInfo;
 
-        if (bloodGroup === "" || availableBags === "" || hospitalId === "") {
+        if (bloodGroup === "" || availableBags === "" || pricePerBag === "" || hospitalId === "") {
             return handleError("Fillup all information");
         }
 
         if (Number(availableBags) <= 0) {
             return handleError("Please enter a valid quantity");
+        }
+
+        if (!Number.isFinite(Number(pricePerBag)) || Number(pricePerBag) < 0) {
+            return handleError("Please enter a valid price");
         }
 
         try {
@@ -88,6 +93,7 @@ function AddBlood() {
                         bloodGroup,
                         totalBags: Number(totalBags),
                         availableBags: Number(availableBags),
+                        pricePerBag: Number(pricePerBag),
                         hospitalId
                     })
                 }
@@ -181,6 +187,15 @@ function AddBlood() {
                             placeholder="Enter available blood units"
                             value={bloodInfo.availableBags}
                             onChange={handleChange}
+                        />
+                    </div>
+
+                    <div>
+                        <label>Price Per Bag (৳)</label>
+
+                        <input type="number" name="pricePerBag" min="0" step="0.01"
+                            placeholder="Enter price per bag"
+                            value={bloodInfo.pricePerBag} onChange={handleChange}
                         />
                     </div>
 

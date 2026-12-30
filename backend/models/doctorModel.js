@@ -38,6 +38,12 @@ const doctorSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    
+    appointmentFee: {
+        type: Number,
+        required: true,
+        min: 0
+    },
 
     available: {
         type: Boolean,

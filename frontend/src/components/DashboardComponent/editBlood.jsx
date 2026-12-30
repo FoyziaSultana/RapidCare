@@ -32,7 +32,7 @@ function EditBlood() {
                 }
 
             })
-            .catch(error => {(error);})
+            .catch(error => { (error); })
             .finally(() => {
                 setPermissionLoading(false);
             });
@@ -89,14 +89,18 @@ function EditBlood() {
 
         e.preventDefault();
 
-        const { bloodGroup, totalBags, availableBags } = bloodInfo;
+        const { bloodGroup, totalBags, availableBags, pricePerBag } = bloodInfo;
 
-        if (bloodGroup.trim() === "" || availableBags === "") {
+        if (bloodGroup.trim() === "" || availableBags === "" || pricePerBag === "" || pricePerBag === undefined) {
             return handleError("Fillup all information");
         }
 
         if (Number(availableBags) <= 0) {
             return handleError("Please enter a valid number of blood units");
+        }
+
+        if (!Number.isFinite(Number(pricePerBag)) || Number(pricePerBag) < 0) {
+            return handleError("Please enter a valid price");
         }
 
         try {
@@ -114,7 +118,8 @@ function EditBlood() {
                     body: JSON.stringify({
                         bloodGroup: bloodGroup.trim(),
                         totalBags: Number(totalBags),
-                        availableBags: Number(availableBags)
+                        availableBags: Number(availableBags),
+                        pricePerBag: Number(pricePerBag)
                     })
                 }
             );
@@ -192,6 +197,12 @@ function EditBlood() {
                         onChange={handleChange}
                     />
 
+                    <label>Price Per Bag (৳)</label>
+
+                    <input type="number" name="pricePerBag" min="0" step="0.01"
+                        value={bloodInfo.pricePerBag ?? ""} onChange={handleChange}
+                    />
+
 
                     <div className="edit-buttons">
 
@@ -199,11 +210,7 @@ function EditBlood() {
                             Update
                         </button>
 
-                        <button
-                            type="button"
-                            className="cancel-btn"
-                            onClick={() => navigate("/dashboard/blood")}
-                        >
+                        <button type="button" className="cancel-btn" onClick={() => navigate("/dashboard/blood")}>
                             Cancel
                         </button>
 
