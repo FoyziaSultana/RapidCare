@@ -1,4 +1,4 @@
-import { Cross, Bell } from "lucide-react";
+import { Cross, Bell, UserRound, ChevronDown } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { useState, useEffect } from "react";
@@ -15,6 +15,7 @@ function Navbar() {
     const [loggedIn, setLoggedIn] = useState(false);
     const [permissions, setPermissions] = useState([]);
     const [active, setActive] = useState("home");
+    const [showProfileMenu, setShowProfileMenu] = useState(false);
 
     useEffect(() => {
 
@@ -148,17 +149,6 @@ function Navbar() {
                     </button>
 
 
-                    {permissions.includes("view_dashboard") && (
-
-                        <button
-                        onClick={() => { setActive("dashboard"); navigate("/dashboard"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                        className={`px-3 py-2 rounded-lg text-lg font-semibold ${active === "dashboard" ? "bg-teal-50 text-teal-700" : "text-slate-600 hover:bg-teal-50 hover:text-teal-700"}`}
-                    >
-                            Dashboard
-                        </button>
-
-                    )}
-
                 </div>
 
 
@@ -201,26 +191,53 @@ function Navbar() {
                     )}
 
 
+                    {loggedIn && (
 
-                    {loggedIn && !isDashboard && (
+                        <div className="relative">
 
-                        <button
-                            onClick={handleLogout}
-                            className=" px-5 py-2.5 bg-teal-400 hover:bg-red-600 text-white text-lg font-semibold rounded-lg shadow-lg transition-colors duration-200 "
-                        >
-                            Logout
-                        </button>
+                            <button onClick={() => setShowProfileMenu(!showProfileMenu)}
+                                className="flex items-center gap-2 px-4 py-2.5 hover:bg-teal-100 text-teal-700 text-lg font-semibold rounded-lg transition-colors duration-200"
+                            >
+                                <div className="w-9 h-9 bg-teal-600 rounded-full flex items-center justify-center">
+                                    <UserRound size={20} className="text-white" />
+                                </div>
+                                {localStorage.getItem("loggedInUser")}
+                                <ChevronDown size={18} />
+                            </button>
 
-                    )}
+                            {showProfileMenu && (
 
-                    {loggedIn && isDashboard && (
+                                <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
 
-                        <button
-                            onClick={() => navigate("/")}
-                            className=" px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-lg font-semibold rounded-lg shadow-lg transition-colors duration-200 "
-                        >
-                            Profile
-                        </button>
+                                    <button
+                                        onClick={() => { setShowProfileMenu(false); navigate("/my-bookings"); }}
+                                        className="w-full px-4 py-3 text-left text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                                    >
+                                        My Bookings
+                                    </button>
+
+                                    {permissions.includes("view_dashboard") && (
+
+                                        <button
+                                            onClick={() => { setShowProfileMenu(false); navigate("/dashboard"); }}
+                                            className="w-full px-4 py-3 text-left text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                                        >
+                                            Dashboard
+                                        </button>
+
+                                    )}
+
+                                    <button onClick={() => { setShowProfileMenu(false); handleLogout(); }}
+                                        className="w-full px-4 py-3 text-left text-red-600 hover:bg-red-50"
+                                    >
+                                        Logout
+                                    </button>
+
+                                </div>
+
+                            )}
+
+                        </div>
 
                     )}
 

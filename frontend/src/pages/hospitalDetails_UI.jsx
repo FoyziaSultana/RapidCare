@@ -1,14 +1,16 @@
 
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { Hospital, MapPin, Phone, BedDouble, Activity, Droplets, Ambulance, Stethoscope } from "lucide-react";
+import { Hospital, MapPin, Phone, BedDouble, Activity, Droplets, Ambulance, Stethoscope, X } from "lucide-react";
 
 import "./hospitalDetails_UI.css";
 
 function HospitalDetails() {
 
     const { hospitalId } = useParams();
+    const navigate = useNavigate();
+
     const [hospital, setHospital] = useState(null);
     const [beds, setBeds] = useState([]);
     const [doctors, setDoctors] = useState([]);
@@ -27,6 +29,18 @@ function HospitalDetails() {
     const [ambulances, setAmbulances] = useState([]);
     const [loadingAmbulances, setLoadingAmbulances] = useState(true);
     const [ambulanceLastUpdated, setAmbulanceLastUpdated] = useState(null);
+
+    const [showBookingModal, setShowBookingModal] = useState(false);
+    const [bookingType, setBookingType] = useState("");
+    const [selectedService, setSelectedService] = useState(null);
+    const [patientName, setPatientName] = useState("");
+    const [patientPhone, setPatientPhone] = useState("");
+    const [bookingDate, setBookingDate] = useState("");
+    const [pickupLocation, setPickupLocation] = useState("");
+    const [destination, setDestination] = useState("");
+    const [bookingMessage, setBookingMessage] = useState("");
+    const [bookingError, setBookingError] = useState("");
+    const [bookingSuccess, setBookingSuccess] = useState(false);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -155,6 +169,111 @@ function HospitalDetails() {
 
 };
 
+    const openBookingForm = (type, service) => {
+
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
+        setBookingType(type);
+        setSelectedService(service);
+        setPatientName("");
+        setPatientPhone("");
+        setBookingDate("");
+        setPickupLocation("");
+        setDestination("");
+        setBookingMessage("");
+        setBookingError("");
+        setBookingSuccess(false);
+        setShowBookingModal(true);
+
+    };
+
+    const closeBookingForm = () => {
+        setShowBookingModal(false);
+        setSelectedService(null);
+        setBookingMessage("");
+        setBookingError("");
+        setBookingSuccess(false);
+    };
+
+    const submitBooking = async (e) => {
+
+        e.preventDefault();
+
+        try {
+
+            const token = localStorage.getItem("token");
+
+            let bookingData = { bookingType, patientName, patientPhone };
+
+            if (bookingType === "Bed") {
+                bookingData.bedId = selectedService._id;
+                bookingData.startDate = bookingDate;
+            }
+
+            if (bookingType === "MedicalResource") {
+                bookingData.resourceId = selectedService._id;
+            }
+
+            if (bookingType === "Doctor") {
+                bookingData.doctorId = selectedService._id;
+                bookingData.appointmentDate = bookingDate;
+            }
+
+            if (bookingType === "Ambulance") {
+                bookingData.ambulanceId = selectedService._id;
+                bookingData.pickupLocation = pickupLocation;
+                bookingData.destination = destination;
+            }
+
+            if (bookingType === "Blood") {
+                bookingData.bloodId = selectedService._id;
+                bookingData.quantity = 1;
+            }
+
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/booking/create`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify(bookingData)
+                }
+            );
+
+            const data = await response.json();
+
+            if (data.success) {
+
+                setBookingSuccess(true);
+                setBookingMessage(data.message || "Booking request submitted successfully.");
+
+                getBeds();
+                getDoctors();
+                getMedicalResources();
+                getBloods();
+                getAmbulances();
+
+                setTimeout(() => {
+                    closeBookingForm();
+                }, 1500);
+
+            } else {
+                setBookingError(data.message || "Booking failed.");
+            }
+
+        } catch (error) {
+            setBookingError("Something went wrong. Please try again.");
+        }
+
+    };
+
     if (loading) {
         return <p>Loading hospital information...</p>;
     }
@@ -195,6 +314,13 @@ function HospitalDetails() {
                         <div className="bed-total">
                             Total Beds: {bed.totalBeds}
                         </div>
+
+                        <button className="book-now-button"
+                            disabled={bed.availableBeds < 1}
+                            onClick={() => openBookingForm("Bed", bed)}
+                        >
+                            Book Now
+                        </button>
                     </div>
                 ))}
             </div>
@@ -230,6 +356,14 @@ function HospitalDetails() {
                             {doctor.available ? "Available" : "Unavailable"}
                         </span>
 
+                        <button
+                            className="book-now-button"
+                            disabled={!doctor.available}
+                            onClick={() => openBookingForm("Doctor", doctor)}
+                        >
+                            Book Now
+                        </button>
+
                     </div>
                 ))}
             </div>
@@ -263,6 +397,14 @@ function HospitalDetails() {
                             <span>Total: {resource.totalMedicalResource}</span>
                             <span>Occupied: {resource.occupiedMedicalResource}</span>
                         </div>
+
+                        <button
+                            className="book-now-button"
+                            disabled={resource.availableMedicalResource < 1}
+                            onClick={() => openBookingForm("MedicalResource", resource)}
+                        >
+                            Book Now
+                        </button>
                     </div>
                 ))}
             </div>
@@ -297,6 +439,14 @@ function HospitalDetails() {
                         <div className="blood-info">
                             Total Bags: {blood.totalBags}
                         </div>
+
+                        <button
+                            className="book-now-button"
+                            disabled={blood.availableBags < 1}
+                            onClick={() => openBookingForm("Blood", blood)}
+                        >
+                            Book Now
+                        </button>
 
                     </div>
                 ))}
@@ -338,6 +488,14 @@ function HospitalDetails() {
                         </p>
 
                     </div>
+
+                    <button
+                        className="book-now-button"
+                        disabled={ambulance.availabilityStatus === "Unavailable"}
+                        onClick={() => openBookingForm("Ambulance", ambulance)}
+                    >
+                        Book Now
+                    </button>
 
                 </div>
             ))}
@@ -546,11 +704,7 @@ function HospitalDetails() {
 
                                     className={
 
-                                        activeTab === tab.name
-
-                                            ? "hospital-tab active-tab"
-
-                                            : "hospital-tab"
+                                        activeTab === tab.name ? "hospital-tab active-tab" : "hospital-tab"
 
                                     }
 
@@ -571,6 +725,114 @@ function HospitalDetails() {
 
                 </div>
             </div>
+
+            {showBookingModal && (
+                <div className="booking-modal-overlay">
+
+                    <div className="booking-modal">
+
+                        <div className="booking-modal-header">
+                            <h2>Book {bookingType}</h2>
+
+                            <button
+                                className="booking-close-button"
+                                onClick={closeBookingForm}
+                            >
+                                <X size={22} />
+                            </button>
+                        </div>
+
+                        <div className="booking-service-info">
+                            <h3>
+                                {bookingType === "Bed" && selectedService.bedType}
+                                {bookingType === "Doctor" && selectedService.doctorName}
+                                {bookingType === "MedicalResource" && selectedService.medicalResourceName}
+                                {bookingType === "Blood" && selectedService.bloodGroup}
+                                {bookingType === "Ambulance" && selectedService.vehicalNumber}
+                            </h3>
+                        </div>
+
+                        <form onSubmit={submitBooking}>
+
+                            <div className="booking-form-group">
+                                <label>Patient Name</label>
+                                <input type="text" value={patientName}
+                                    onChange={(e) => setPatientName(e.target.value)}
+                                    placeholder="Enter patient name" required
+                                />
+                            </div>
+
+                            <div className="booking-form-group">
+                                <label>Patient Phone</label>
+                                <input type="tel" value={patientPhone}
+                                    onChange={(e) => setPatientPhone(e.target.value)}
+                                    placeholder="Enter phone number" required
+                                />
+                            </div>
+
+                            {bookingType === "Bed" && (
+                                <div className="booking-form-group">
+                                    <label>Starting Date</label>
+                                    <input type="date" value={bookingDate}
+                                        min={new Date().toISOString().split("T")[0]}
+                                        onChange={(e) => setBookingDate(e.target.value)} required
+                                    />
+                                </div>
+                            )}
+
+                            {bookingType === "Doctor" && (
+                                <div className="booking-form-group">
+                                    <label>Appointment Date</label>
+                                    <input type="datetime-local" value={bookingDate} min={new Date().toISOString().slice(0, 16)}
+                                        onChange={(e) => setBookingDate(e.target.value)} required
+                                    />
+                                </div>
+                            )}
+
+                            {bookingType === "Ambulance" && (
+                                <>
+                                    <div className="booking-form-group">
+                                        <label>Pickup Location</label>
+                                        <input
+                                            type="text" value={pickupLocation} onChange={(e) => setPickupLocation(e.target.value)}
+                                            placeholder="Enter pickup location" required
+                                        />
+                                    </div>
+
+                                    <div className="booking-form-group">
+                                        <label>Destination</label>
+                                        <input
+                                            type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
+                                            placeholder="Enter destination" required
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            {(bookingType === "Blood" || bookingType === "MedicalResource") && (
+                                <p className="booking-note">
+                                    Quantity: 1
+                                </p>
+                            )}
+
+                            {bookingError && (
+                                <p className="booking-error">{bookingError}</p>
+                            )}
+
+                            {bookingSuccess && (
+                                <p className="booking-success">{bookingMessage}</p>
+                            )}
+
+                            <button type="submit" className="booking-submit-button" disabled={bookingSuccess} >
+                                Confirm Booking
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+            )}
 
         </section>
 

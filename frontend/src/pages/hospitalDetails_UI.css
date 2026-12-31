@@ -503,3 +503,172 @@
     }
 }
 
+
+
+.book-now-button {
+    padding: 10px 20px;
+    background: #0d9488;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-top: 15px;
+}
+
+.book-now-button:hover {
+    background: #0f766e;
+}
+
+.book-now-button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
+.booking-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 15px;
+}
+
+.booking-modal {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+.booking-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.booking-modal-header h2 {
+    font-size: 22px;
+    color: #1f2937;
+}
+
+.booking-close-button {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #555;
+}
+
+.booking-service-info {
+    background: #f0fdfa;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    color: #0f766e;
+}
+
+.booking-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 15px;
+}
+
+.booking-form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.booking-form-group input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+}
+
+.booking-form-group input:focus {
+    border-color: #0d9488;
+}
+
+.booking-note {
+    color: #555;
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.booking-submit-button {
+    width: 100%;
+    padding: 12px;
+    background: #0d9488;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 10px;
+}
+
+.booking-submit-button:hover {
+    background: #0f766e;
+}
+
+.booking-submit-button:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+}
+
+.booking-success {
+    color: #15803d;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.booking-error {
+    color: #dc2626;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+@media (max-width: 500px) {
+
+    .booking-modal {
+        padding: 18px;
+    }
+
+    .booking-modal-header h2 {
+        font-size: 19px;
+    }
+
+}
+
+.doctor-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.doctor-card .doctor-available,
+.doctor-card .doctor-unavailable {
+    display: inline-block;
+    margin-top: 8px;
+    margin-bottom: 5px;
+}
+
+.doctor-card .book-now-button {
+    width: 100%;
+    margin-top: 8px;
+}
+

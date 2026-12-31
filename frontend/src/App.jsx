@@ -33,6 +33,7 @@ import AddDoctor from "./components/DashboardComponent/addDoctor";
 import EditDoctor from "./components/DashboardComponent/editDoctor";
 import NearbyHospitals from "./pages/nearbyHospitals";
 import CommonSearch from "./pages/search&filter";
+import MyBookings from "./pages/mybooking";
 
 function App() {
   return (
@@ -53,6 +54,7 @@ function App() {
           <Route path="/hospital/:hospitalId" element={<HospitalDetails />} />
           <Route path="/nearby-hospitals" element={<NearbyHospitals />} />
           <Route path="/common-search" element={<CommonSearch />} />
+          <Route path="/my-bookings" element={<MyBookings />} />
 
           <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute>}>
             <Route index element={<DashboardMainContent />} />
