@@ -33,7 +33,11 @@ import AddDoctor from "./components/DashboardComponent/addDoctor";
 import EditDoctor from "./components/DashboardComponent/editDoctor";
 import NearbyHospitals from "./pages/nearbyHospitals";
 import CommonSearch from "./pages/search&filter";
-import MyBookings from "./pages/mybooking";
+import MyBookings from "./pages/myBooking";
+import PaymentResult from "./pages/paymentResult";
+import OfflineBooking from "./components/DashboardComponent/offlineBooking";
+import HospitalBookingManagement from "./components/DashboardComponent/hospitalBookingManagement";
+
 
 function App() {
   return (
@@ -55,6 +59,7 @@ function App() {
           <Route path="/nearby-hospitals" element={<NearbyHospitals />} />
           <Route path="/common-search" element={<CommonSearch />} />
           <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/payment-result" element={<PaymentResult />} />
 
           <Route path="/dashboard" element={<ProtectedRoute> <Dashboard /> </ProtectedRoute>}>
             <Route index element={<DashboardMainContent />} />
@@ -74,6 +79,8 @@ function App() {
             <Route path="doctors" element={<Doctor />} />
             <Route path="doctors/add" element={<AddDoctor/>} />
             <Route path="doctors/update/:doctorId" element={<EditDoctor/>} />
+            <Route path="offline-booking" element={<OfflineBooking />} />
+            <Route path="hospital-bookings" element={<HospitalBookingManagement />} />
 
           </Route>
 
