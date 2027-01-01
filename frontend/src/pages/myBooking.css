@@ -281,3 +281,73 @@
     }
 
 }
+
+
+.pay-booking-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    margin-top: 15px;
+    background: #0d9488;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.pay-booking-button:hover {
+    background: #0f766e;
+}
+
+
+.booking-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.booking-tabs button {
+    padding: 13px 22px;
+    background: transparent;
+    color: #64748b;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.booking-tabs button:hover {
+    color: #0d9488;
+}
+
+.booking-tabs button.active {
+    color: #0d9488;
+    border-bottom-color: #0d9488;
+}
+
+@media (max-width: 600px) {
+
+    .booking-tabs {
+        gap: 5px;
+    }
+
+    .booking-tabs button {
+        flex: 1;
+        padding: 12px 8px;
+        font-size: 12px;
+    }
+
+}
+.my-booking-footer {
+    margin-bottom: 15px;
+}

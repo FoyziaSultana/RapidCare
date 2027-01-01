@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { CalendarDays, Hospital, Phone, BedDouble, Stethoscope, Activity, Droplets, Ambulance, XCircle } from "lucide-react";
+import { CalendarDays, Hospital, Phone, BedDouble, Stethoscope, Activity, Droplets, Ambulance, XCircle, CreditCard } from "lucide-react";
 
 import "./myBooking.css";
 
@@ -9,6 +9,19 @@ function MyBookings() {
     const [bookings, setBookings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [activeTab, setActiveTab] = useState("present");
+
+    const presentBookings = bookings.filter(
+        booking => ["Pending", "Accepted"].includes(booking.bookingStatus)
+    );
+
+    const pastBookings = bookings.filter(
+        booking => ["Completed", "Cancelled", "Rejected"].includes(booking.bookingStatus)
+    );
+
+    const displayedBookings = activeTab === "present"
+        ? presentBookings
+        : pastBookings;
 
     useEffect(() => {
         getMyBookings();
@@ -85,6 +98,40 @@ function MyBookings() {
 
     };
 
+    const initiatePayment = async (bookingId) => {
+
+        try {
+
+            const token = localStorage.getItem("token");
+
+            const response = await fetch(
+                `${import.meta.env.VITE_API_URL}/booking/initiate-payment`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        bookingId
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (data.success && data.checkoutUrl) {
+                window.location.href = data.checkoutUrl;
+            } else {
+                setError(data.message || "Unable to initiate payment.");
+            }
+
+        } catch (error) {
+            setError("Something went wrong.");
+        }
+
+    };
+
     const getServiceName = (booking) => {
 
         if (booking.bookingType === "Bed") {
@@ -139,18 +186,41 @@ function MyBookings() {
                     <p className="booking-page-error">{error}</p>
                 )}
 
-                {bookings.length === 0 ? (
+                <div className="booking-tabs">
+
+                    <button
+                        className={activeTab === "present" ? "active" : ""}
+                        onClick={() => setActiveTab("present")}
+                    >
+                        Present Bookings ({presentBookings.length})
+                    </button>
+
+                    <button
+                        className={activeTab === "past" ? "active" : ""}
+                        onClick={() => setActiveTab("past")}
+                    >
+                        Past Booking History ({pastBookings.length})
+                    </button>
+
+                </div>
+
+                {displayedBookings.length === 0 ? (
 
                     <div className="no-bookings">
                         <CalendarDays size={45} />
                         <h3>No Bookings Found</h3>
+                        <p>
+                            {activeTab === "present"
+                                ? "You don't have any present bookings."
+                                : "You don't have any past booking history."}
+                        </p>
                     </div>
 
                 ) : (
 
                     <div className="my-bookings-list">
 
-                        {bookings.map((booking) => (
+                        {displayedBookings.map((booking) => (
 
                             <div className="my-booking-card" key={booking._id}>
 
@@ -222,6 +292,24 @@ function MyBookings() {
                                     )}
 
                                 </div>
+
+                                {booking.paymentStatus === "Pending" &&
+                                    booking.bookingStatus !== "Cancelled" &&
+                                    booking.bookingStatus !== "Rejected" &&
+                                    (booking.bookingType !== "Ambulance" || booking.bookingStatus === "Accepted") && (
+                                        <button className="pay-booking-button" onClick={() => initiatePayment(booking._id)}>
+                                            <CreditCard size={17} />
+                                            Pay Now
+                                        </button>
+                                    )}
+
+                                {booking.bookingType === "Ambulance" &&
+                                    booking.bookingStatus === "Pending" &&
+                                    booking.paymentStatus === "Pending" && (
+                                        <p className="booking-extra-info">
+                                            Payment will be available after hospital acceptance.
+                                        </p>
+                                    )}
 
                                 {booking.bookingStatus === "Pending" && (
                                     <button className="cancel-booking-button" onClick={() => cancelBooking(booking._id)}>
