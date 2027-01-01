@@ -1,0 +1,127 @@
+
+.offline-booking-container {
+    padding: 25px 125px 100px 100px ;
+    margin-left: 200px;
+}
+
+.offline-booking-header {
+    margin-bottom: 25px;
+    margin-left: 200px;
+}
+
+.offline-booking-header h2 {
+    font-size: 25px;
+    color: #1f2937;
+    margin-bottom: 8px;
+}
+
+.offline-booking-header p {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.offline-booking-form {
+    background: #ffffff;
+    padding: 30px;
+    border-radius: 10px;
+    max-width: 650px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+}
+
+.offline-booking-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+.offline-booking-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+}
+
+.offline-booking-group input,
+.offline-booking-group select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    outline: none;
+    font-size: 14px;
+    background: #ffffff;
+}
+
+.offline-booking-group input:focus,
+.offline-booking-group select:focus {
+    border-color: #0d9488;
+}
+
+.offline-booking-note {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.offline-booking-submit {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 6px;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.offline-booking-submit:hover {
+    background: #0f766e;
+}
+
+.offline-booking-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+
+    .offline-booking-container {
+        padding: 15px;
+    }
+
+    .offline-booking-form {
+        padding: 20px;
+    }
+
+}
+
+.offline-booking-form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.offline-booking-group {
+    margin-bottom: 0;
+}
+
+.offline-booking-submit {
+    grid-column: 1 / -1;
+}
+
+.offline-booking-header {
+    margin-bottom: 25px;
+}
+
+@media (max-width: 600px) {
+
+    .offline-booking-form {
+        grid-template-columns: 1fr;
+    }
+
+    .offline-booking-submit {
+        grid-column: 1;
+    }
+
+}

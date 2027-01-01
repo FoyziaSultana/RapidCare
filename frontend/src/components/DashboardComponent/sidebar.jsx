@@ -1,6 +1,6 @@
 import {
     Cross, Hospital, LayoutDashboard, BedDouble, BriefcaseMedical, Stethoscope, Ambulance,
-    Droplets, Users, ShieldCheck, KeyRound, Settings, LogOut
+    Droplets, Users, ShieldCheck, KeyRound, Settings, LogOut, ClipboardPlus, ClipboardList
 } from "lucide-react";
 
 import { useState, useEffect } from "react";
@@ -151,6 +151,30 @@ function Sidebar() {
                         <Droplets size={19} />
 
                         <span>Blood Bank</span>
+
+                    </Link>
+
+                )}
+
+                {hasPermission("Create Offline Booking") && (
+
+                    <Link to="/dashboard/offline-booking" className="sidebar-link">
+
+                        <ClipboardPlus size={19} />
+
+                        <span>Offline Booking</span>
+
+                    </Link>
+
+                )}
+
+                {hasPermission("View Hospital Bookings") && (
+
+                    <Link to="/dashboard/hospital-bookings" className="sidebar-link">
+
+                        <ClipboardList size={19} />
+
+                        <span>Hospital Bookings</span>
 
                     </Link>
 

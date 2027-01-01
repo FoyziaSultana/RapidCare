@@ -1,0 +1,66 @@
+.payment-result-container {
+    min-height: 80vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 20px;
+    background: #f8fafc;
+}
+
+.payment-result-card {
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    padding: 40px 30px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.payment-success-icon {
+    width: 70px;
+    height: 70px;
+    color: #16a34a;
+    margin: 0 auto 20px;
+}
+
+.payment-failed-icon {
+    width: 70px;
+    height: 70px;
+    color: #dc2626;
+    margin: 0 auto 20px;
+}
+
+.payment-result-card h2 {
+    font-size: 25px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 12px;
+}
+
+.payment-result-card p {
+    font-size: 15px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.payment-booking-id {
+    margin-top: 15px;
+    word-break: break-all;
+}
+
+.payment-result-card button {
+    margin-top: 25px;
+    padding: 12px 24px;
+    background: #0d9488;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.payment-result-card button:hover {
+    background: #0f766e;
+}

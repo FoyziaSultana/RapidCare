@@ -6,13 +6,23 @@ const bookingSchema = new mongoose.Schema({
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users",
-        required: true
     },
 
     hospitalId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "HospitalInformations",
         required: true
+    },
+    bookingSource: {
+        type: String,
+        enum: ["Online", "Offline"],
+        default: "Online",
+        required: true
+    },
+
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "users"
     },
 
     bookingType: {
@@ -68,6 +78,10 @@ const bookingSchema = new mongoose.Schema({
         type: Date
     },
 
+    paymentDeadline: {
+        type: Date
+    },
+
     appointmentDate: {
         type: Date
     },
@@ -120,10 +134,32 @@ const bookingSchema = new mongoose.Schema({
         min: 0
     },
 
+    paidAmount: {
+        type: Number,
+        default: 0
+    },
+
     paymentStatus: {
         type: String,
-        enum: ["Pending", "Paid", "Refunded"],
+        enum: ["Pending", "Partially Paid", "Paid"],
         default: "Pending"
+    },
+
+    moneybagOrderId: {
+        type: String
+    },
+
+    moneybagSessionId: {
+        type: String
+    },
+
+    moneybagTransactionId: {
+        type: String
+    },
+
+    receiptEmailSent: {
+        type: Boolean,
+        default: false
     },
 
     bookingStatus: {

@@ -1,4 +1,4 @@
-
+const mongoose = require("mongoose");
 const BookingModel = require("../models/bookingModel");
 const BedModel = require("../models/hospitalBedModel");
 const MedicalResourceModel = require("../models/medicalResourceModel");
@@ -34,7 +34,7 @@ const getRoadDistance = async (pickupLocation, destination) => {
     const data = await response.json();
 
     if (!response.ok || !data.routes || !data.routes.length) {
-        throw new Error( data.error?.message || "Unable to calculate ambulance distance" );
+        throw new Error(data.error?.message || "Unable to calculate ambulance distance");
     }
 
     const distanceInMeter = data.routes[0].distanceMeters;
@@ -51,9 +51,8 @@ const createBooking = async (req, res) => {
 
         const bookingQuantity = Number(quantity || 1);
 
-        if ( !bookingType || !patientName || typeof patientName !== "string" || !patientName.trim() ||
-            !patientPhone || typeof patientPhone !== "string" || !patientPhone.trim() )
-        {
+        if (!bookingType || !patientName || typeof patientName !== "string" || !patientName.trim() ||
+            !patientPhone || typeof patientPhone !== "string" || !patientPhone.trim()) {
             return res.status(400).json({ success: false, message: "Please provide all required information" });
         }
 
@@ -144,9 +143,8 @@ const createBooking = async (req, res) => {
         }
 
         else if (bookingType === "Ambulance") {
-            if ( !ambulanceId || !pickupLocation || !destination || typeof pickupLocation !== "string" ||
-                typeof destination !== "string" || !pickupLocation.trim() || !destination.trim() )
-            {
+            if (!ambulanceId || !pickupLocation || !destination || typeof pickupLocation !== "string" ||
+                typeof destination !== "string" || !pickupLocation.trim() || !destination.trim()) {
                 return res.status(400).json({ success: false, message: "Please provide ambulance, pickup and destination" });
             }
 
@@ -156,7 +154,7 @@ const createBooking = async (req, res) => {
                 return res.status(404).json({ success: false, message: "Ambulance not found" });
             }
 
-            distanceKm = await getRoadDistance( pickupLocation.trim(), destination.trim() );
+            distanceKm = await getRoadDistance(pickupLocation.trim(), destination.trim());
 
             baseFare = Number(service.baseFare);
             unitPrice = Number(service.pricePerKm);
@@ -199,17 +197,16 @@ const createBooking = async (req, res) => {
             return res.status(400).json({ success: false, message: "Hospital is not approved" });
         }
 
-        if ( !Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(totalAmount) || totalAmount < 0 )
-        {
+        if (!Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(totalAmount) || totalAmount < 0) {
             return res.status(400).json({ success: false, message: "Invalid service price" });
         }
 
-        if ( bookingType === "Ambulance" && (!Number.isFinite(baseFare) || baseFare < 0) )
-        {
+        if (bookingType === "Ambulance" && (!Number.isFinite(baseFare) || baseFare < 0)) {
             return res.status(400).json({ success: false, message: "Invalid ambulance fare" });
         }
 
-        const booking = new BookingModel({ userId: req.user._id, hospitalId: service.hospitalId, bookingType,
+        const booking = new BookingModel({
+            userId: req.user._id, hospitalId: service.hospitalId, bookingType,
             patientName: patientName.trim(), patientPhone: patientPhone.trim(), quantity: bookingQuantity,
             unitPrice, baseFare, totalAmount, ...extraBookingData
         });
@@ -270,7 +267,10 @@ const getHospitalBookings = async (req, res) => {
 };
 
 
+
 const updateBookingStatus = async (req, res) => {
+    const session = await mongoose.startSession();
+
     try {
         const { bookingStatus } = req.body;
 
@@ -286,243 +286,868 @@ const updateBookingStatus = async (req, res) => {
             return res.status(403).json({ success: false, message: "Hospital information not found" });
         }
 
-        const booking = await BookingModel.findOne({
-            _id: req.params.bookingId,
-            hospitalId: user.hospitalId
+        let updatedBooking;
+
+        await session.withTransaction(async () => {
+
+            const booking = await BookingModel.findOne({
+                _id: req.params.bookingId,
+                hospitalId: user.hospitalId
+            }).session(session);
+
+            if (!booking) {
+                throw new Error("Booking not found");
+            }
+
+            const oldStatus = booking.bookingStatus;
+            const bookingQuantity = Number(booking.quantity || 1);
+
+            if (!Number.isInteger(bookingQuantity) || bookingQuantity < 1) {
+                throw new Error("Invalid booking quantity");
+            }
+
+            if (oldStatus === "Pending") {
+                if (!["Accepted", "Rejected", "Cancelled"].includes(bookingStatus)) {
+                    throw new Error("Invalid status change");
+                }
+            } else if (oldStatus === "Accepted") {
+                if (!["Completed", "Cancelled"].includes(bookingStatus)) {
+                    throw new Error("Invalid status change");
+                }
+            } else {
+                throw new Error("Booking status cannot be changed");
+            }
+
+            if (oldStatus === "Pending" && bookingStatus === "Accepted") {
+
+                if (booking.bookingType === "Bed") {
+                    const bed = await BedModel.findOneAndUpdate(
+                        {
+                            _id: booking.bedId,
+                            hospitalId: user.hospitalId,
+                            availableBeds: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                availableBeds: -bookingQuantity,
+                                occupiedBeds: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!bed) {
+                        throw new Error("Not enough beds available");
+                    }
+                }
+
+                else if (booking.bookingType === "MedicalResource") {
+                    const resource = await MedicalResourceModel.findOneAndUpdate(
+                        {
+                            _id: booking.resourceId,
+                            hospitalId: user.hospitalId,
+                            availableMedicalResource: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                availableMedicalResource: -bookingQuantity,
+                                occupiedMedicalResource: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!resource) {
+                        throw new Error("Not enough medical resources available");
+                    }
+                }
+
+                else if (booking.bookingType === "Blood") {
+                    const blood = await BloodModel.findOneAndUpdate(
+                        {
+                            _id: booking.bloodId,
+                            hospitalId: user.hospitalId,
+                            availableBags: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                availableBags: -bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!blood) {
+                        throw new Error("Not enough blood units available");
+                    }
+                }
+
+                else if (booking.bookingType === "Ambulance") {
+                    const ambulance = await AmbulanceModel.findOneAndUpdate(
+                        {
+                            _id: booking.ambulanceId,
+                            hospitalId: user.hospitalId,
+                            availabilityStatus: "Available"
+                        },
+                        {
+                            $set: { availabilityStatus: "Unavailable" }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!ambulance) {
+                        throw new Error("Ambulance is not available");
+                    }
+                }
+
+                booking.acceptedAt = new Date();
+
+                if (
+                    booking.bookingSource === "Online" &&
+                    ["Bed", "MedicalResource", "Blood"].includes(booking.bookingType)
+                ) {
+                    booking.paymentDeadline = new Date(Date.now() + 15 * 60 * 1000);
+                } else {
+                    booking.paymentDeadline = null;
+                }
+            }
+
+            if (oldStatus === "Accepted" && bookingStatus === "Completed") {
+
+                if (booking.bookingType === "Bed") {
+                    const startDate = new Date(booking.startDate);
+                    const endDate = new Date();
+
+                    if (isNaN(startDate.getTime()) || endDate < startDate) {
+                        throw new Error("Booking cannot be completed before the admission date");
+                    }
+
+                    const duration = Math.max( 1, Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) );
+
+                    const bed = await BedModel.findOneAndUpdate(
+                        {
+                            _id: booking.bedId,
+                            hospitalId: user.hospitalId,
+                            occupiedBeds: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedBeds: -bookingQuantity,
+                                availableBeds: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!bed) {
+                        throw new Error("Bed inventory could not be updated");
+                    }
+
+                    booking.endDate = endDate;
+                    booking.duration = duration;
+                    booking.durationUnit = "Day";
+                    booking.totalAmount = booking.unitPrice * duration * bookingQuantity;
+                }
+
+                else if (booking.bookingType === "MedicalResource") {
+                    const startDate = new Date(booking.acceptedAt || booking.createdAt);
+                    const endDate = new Date();
+
+                    const duration = Math.max( 1, Math.ceil((endDate - startDate) / (1000 * 60 * 60)) );
+
+                    const resource = await MedicalResourceModel.findOneAndUpdate(
+                        {
+                            _id: booking.resourceId,
+                            hospitalId: user.hospitalId,
+                            occupiedMedicalResource: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedMedicalResource: -bookingQuantity,
+                                availableMedicalResource: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!resource) {
+                        throw new Error("Medical resource inventory could not be updated");
+                    }
+
+                    booking.endDate = endDate;
+                    booking.duration = duration;
+                    booking.durationUnit = "Hour";
+                    booking.totalAmount = booking.unitPrice * duration * bookingQuantity;
+                }
+
+                else if (booking.bookingType === "Ambulance") {
+                    const ambulance = await AmbulanceModel.findOneAndUpdate(
+                        {
+                            _id: booking.ambulanceId,
+                            hospitalId: user.hospitalId,
+                            availabilityStatus: "Unavailable"
+                        },
+                        {
+                            $set: { availabilityStatus: "Available" }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!ambulance) {
+                        throw new Error("Ambulance availability could not be updated");
+                    }
+                }
+
+                const totalAmount = Number(booking.totalAmount || 0);
+                const paidAmount = Number(booking.paidAmount || 0);
+
+                if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+                    throw new Error("Invalid total amount");
+                }
+
+                if (!Number.isFinite(paidAmount) || paidAmount < 0) {
+                    throw new Error("Invalid paid amount");
+                }
+
+                if (paidAmount > totalAmount) {
+                    throw new Error("Paid amount cannot be greater than total amount");
+                }
+
+                if (paidAmount === 0) {
+                    booking.paymentStatus = "Pending";
+                } else if (paidAmount < totalAmount) {
+                    booking.paymentStatus = "Partially Paid";
+                } else {
+                    booking.paymentStatus = "Paid";
+                }
+            }
+
+            if (oldStatus === "Accepted" && bookingStatus === "Cancelled") {
+
+                if (booking.bookingType === "Bed") {
+                    const bed = await BedModel.findOneAndUpdate(
+                        {
+                            _id: booking.bedId,
+                            hospitalId: user.hospitalId,
+                            occupiedBeds: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedBeds: -bookingQuantity,
+                                availableBeds: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!bed) {
+                        throw new Error("Bed inventory could not be updated");
+                    }
+                }
+
+                else if (booking.bookingType === "MedicalResource") {
+                    const resource = await MedicalResourceModel.findOneAndUpdate(
+                        {
+                            _id: booking.resourceId,
+                            hospitalId: user.hospitalId,
+                            occupiedMedicalResource: { $gte: bookingQuantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedMedicalResource: -bookingQuantity,
+                                availableMedicalResource: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!resource) {
+                        throw new Error("Medical resource inventory could not be updated");
+                    }
+                }
+
+                else if (booking.bookingType === "Blood") {
+                    const blood = await BloodModel.findOneAndUpdate(
+                        {
+                            _id: booking.bloodId,
+                            hospitalId: user.hospitalId
+                        },
+                        {
+                            $inc: {
+                                availableBags: bookingQuantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!blood) {
+                        throw new Error("Blood inventory could not be updated");
+                    }
+                }
+
+                else if (booking.bookingType === "Ambulance") {
+                    const ambulance = await AmbulanceModel.findOneAndUpdate(
+                        {
+                            _id: booking.ambulanceId,
+                            hospitalId: user.hospitalId,
+                            availabilityStatus: "Unavailable"
+                        },
+                        {
+                            $set: { availabilityStatus: "Available" }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!ambulance) {
+                        throw new Error("Ambulance availability could not be updated");
+                    }
+                }
+            }
+
+            booking.bookingStatus = bookingStatus;
+
+            await booking.save({ session });
+
+            updatedBooking = booking;
         });
 
-        if (!booking) {
-            return res.status(404).json({ success: false, message: "Booking not found" });
-        }
+        const dueAmount = Math.max(0, Number(updatedBooking.totalAmount || 0) - Number(updatedBooking.paidAmount || 0));
 
-        const oldStatus = booking.bookingStatus;
-
-        if (oldStatus === "Pending") {
-            if (!["Accepted", "Rejected", "Cancelled"].includes(bookingStatus)) {
-                return res.status(400).json({ success: false, message: "Invalid status change" });
-            }
-        } else if (oldStatus === "Accepted") {
-            if (!["Completed", "Cancelled"].includes(bookingStatus)) {
-                return res.status(400).json({ success: false, message: "Invalid status change" });
-            }
-        } else {
-            return res.status(400).json({ success: false, message: "Booking status cannot be changed" });
-        }
-
-        if (oldStatus === "Pending" && bookingStatus === "Accepted") {
-
-            if (booking.bookingType === "Bed") {
-                const bed = await BedModel.findOne({
-                    _id: booking.bedId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (!bed || bed.availableBeds < 1) {
-                    return res.status(400).json({ success: false, message: "Bed is not available" });
-                }
-
-                bed.availableBeds -= 1;
-                bed.occupiedBeds += 1;
-                await bed.save();
-            }
-
-            else if (booking.bookingType === "MedicalResource") {
-                const resource = await MedicalResourceModel.findOne({
-                    _id: booking.medicalResourceId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (!resource || resource.availableMedicalResource < 1) {
-                    return res.status(400).json({ success: false, message: "Medical resource is not available" });
-                }
-
-                resource.availableMedicalResource -= 1;
-                resource.occupiedMedicalResource += 1;
-                await resource.save();
-            }
-
-            else if (booking.bookingType === "Blood") {
-                const blood = await BloodModel.findOne({
-                    _id: booking.bloodId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (!blood || blood.availableBags < 1) {
-                    return res.status(400).json({
-                        success: false,
-                        message: "Blood is not available"
-                    });
-                }
-
-                blood.availableBags -= 1;
-                await blood.save();
-            }
-
-            else if (booking.bookingType === "Ambulance") {
-                const ambulance = await AmbulanceModel.findOneAndUpdate(
-                    {
-                        _id: booking.ambulanceId,
-                        hospitalId: user.hospitalId,
-                        availabilityStatus: "Available"
-                    },
-                    {
-                        availabilityStatus: "Unavailable"
-                    },
-                    {
-                        new: true
-                    }
-                );
-
-                if (!ambulance) {
-                    return res.status(400).json({ success: false, message: "Ambulance is not available" });
-                }
-            }
-
-            booking.acceptedAt = new Date();
-        }
-
-        if (oldStatus === "Accepted" && bookingStatus === "Completed") {
-
-            if (booking.bookingType === "Bed") {
-                const bed = await BedModel.findOne({
-                    _id: booking.bedId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (!bed) {
-                    return res.status(404).json({ success: false, message: "Bed not found" });
-                }
-
-                const startDate = new Date(booking.startDate);
-                const endDate = new Date();
-
-                if (endDate < startDate) {
-                    return res.status(400).json({ success: false, message: "Booking cannot be completed before the admission date" });
-                }
-
-                const duration = Math.max( 1, Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) );
-
-                booking.endDate = endDate;
-                booking.totalAmount = booking.unitPrice * duration;
-
-                bed.occupiedBeds -= 1;
-                bed.availableBeds += 1;
-                await bed.save();
-            }
-
-            else if (booking.bookingType === "MedicalResource") {
-                const resource = await MedicalResourceModel.findOne({
-                    _id: booking.medicalResourceId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (!resource) {
-                    return res.status(404).json({ success: false, message: "Medical resource not found" });
-                }
-
-                const startDate = booking.acceptedAt || booking.createdAt;
-                const endDate = new Date();
-
-                const duration = Math.max( 1, Math.ceil((endDate - new Date(startDate)) / (1000 * 60 * 60)) );
-
-                booking.endDate = endDate;
-                booking.totalAmount = booking.unitPrice * duration;
-
-                resource.occupiedMedicalResource -= 1;
-                resource.availableMedicalResource += 1;
-                await resource.save();
-            }
-
-            else if (booking.bookingType === "Ambulance") {
-                const ambulance = await AmbulanceModel.findOneAndUpdate(
-                    {
-                        _id: booking.ambulanceId,
-                        hospitalId: user.hospitalId,
-                        availabilityStatus: "Unavailable"
-                    },
-                    {
-                        availabilityStatus: "Available"
-                    },
-                    {
-                        new: true
-                    }
-                );
-
-                if (!ambulance) {
-                    return res.status(400).json({ success: false, message: "Ambulance availability could not be updated"  });
-                }
-            }
-        }
-
-        if (oldStatus === "Accepted" && bookingStatus === "Cancelled") {
-
-            if (booking.bookingType === "Bed") {
-                const bed = await BedModel.findOne({
-                    _id: booking.bedId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (bed) {
-                    bed.occupiedBeds -= 1;
-                    bed.availableBeds += 1;
-                    await bed.save();
-                }
-            }
-
-            else if (booking.bookingType === "MedicalResource") {
-                const resource = await MedicalResourceModel.findOne({
-                    _id: booking.medicalResourceId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (resource) {
-                    resource.occupiedMedicalResource -= 1;
-                    resource.availableMedicalResource += 1;
-                    await resource.save();
-                }
-            }
-
-            else if (booking.bookingType === "Blood") {
-                const blood = await BloodModel.findOne({
-                    _id: booking.bloodId,
-                    hospitalId: user.hospitalId
-                });
-
-                if (blood) {
-                    blood.availableBags += 1;
-                    await blood.save();
-                }
-            }
-
-            else if (booking.bookingType === "Ambulance") {
-                const ambulance = await AmbulanceModel.findOneAndUpdate(
-                    {
-                        _id: booking.ambulanceId,
-                        hospitalId: user.hospitalId,
-                        availabilityStatus: "Unavailable"
-                    },
-                    {
-                        availabilityStatus: "Available"
-                    },
-                    {
-                        new: true
-                    }
-                );
-
-                if (!ambulance) {
-                    return res.status(400).json({ success: false, message: "Ambulance availability could not be updated" });
-                }
-            }
-        }
-
-        booking.bookingStatus = bookingStatus;
-        await booking.save();
-
-        return res.status(200).json({ success: true, message: `Booking ${bookingStatus.toLowerCase()} successfully`, booking });
+        return res.status(200).json({
+            success: true,
+            message: `Booking ${bookingStatus.toLowerCase()} successfully`,
+            booking: updatedBooking,
+            dueAmount
+        });
 
     } catch (error) {
-        return res.status(500).json({ success: false, message: error.message });
+        const statusCode = error.message === "Booking not found" ? 404 : 400;
+
+        return res.status(statusCode).json({ success: false, message: error.message || "Something went wrong" });
+    } finally {
+        await session.endSession();
     }
 };
 
-module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus };
+
+
+const expireUnpaidBookings = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+
+        const cronSecret = process.env.CRON_SECRET;
+
+        if (!cronSecret || req.headers.authorization !== `Bearer ${cronSecret}`) {
+            return res.status(401).json({ success: false, message: "Unauthorized" });
+        }
+        const now = new Date();
+
+        const expiredBookings = await BookingModel.find({
+            bookingSource: "Online",
+            bookingStatus: "Accepted",
+            paymentStatus: "Pending",
+            paidAmount: 0,
+            paymentDeadline: { $lte: now },
+            bookingType: { $in: ["Bed", "MedicalResource", "Blood"] }
+        }).select("_id");
+
+        let expiredCount = 0;
+
+        for (const item of expiredBookings) {
+
+            await session.withTransaction(async () => {
+
+                const booking = await BookingModel.findOneAndUpdate(
+                    {
+                        _id: item._id,
+                        bookingSource: "Online",
+                        bookingStatus: "Accepted",
+                        paymentStatus: "Pending",
+                        paidAmount: 0,
+                        paymentDeadline: { $lte: now }
+                    },
+                    {
+                        $set: {
+                            bookingStatus: "Cancelled",
+                            paymentDeadline: null
+                        }
+                    },
+                    { new: true, session }
+                );
+
+                if (!booking) {
+                    return;
+                }
+
+                const quantity = Number(booking.quantity || 1);
+
+                if (booking.bookingType === "Bed") {
+
+                    const bed = await BedModel.findOneAndUpdate(
+                        {
+                            _id: booking.bedId,
+                            hospitalId: booking.hospitalId,
+                            occupiedBeds: { $gte: quantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedBeds: -quantity,
+                                availableBeds: quantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!bed) {
+                        throw new Error("Bed inventory could not be released");
+                    }
+
+                } else if (booking.bookingType === "MedicalResource") {
+
+                    const resource = await MedicalResourceModel.findOneAndUpdate(
+                        {
+                            _id: booking.resourceId,
+                            hospitalId: booking.hospitalId,
+                            occupiedMedicalResource: { $gte: quantity }
+                        },
+                        {
+                            $inc: {
+                                occupiedMedicalResource: -quantity,
+                                availableMedicalResource: quantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!resource) {
+                        throw new Error("Medical resource inventory could not be released");
+                    }
+
+                } else if (booking.bookingType === "Blood") {
+
+                    const blood = await BloodModel.findOneAndUpdate(
+                        {
+                            _id: booking.bloodId,
+                            hospitalId: booking.hospitalId
+                        },
+                        {
+                            $inc: {
+                                availableBags: quantity
+                            }
+                        },
+                        { new: true, session }
+                    );
+
+                    if (!blood) {
+                        throw new Error("Blood inventory could not be released");
+                    }
+                }
+
+                expiredCount++;
+            });
+        }
+
+        return res.status(200).json({ success: true, message: "Expired bookings processed successfully", expiredCount });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message || "Something went wrong" });
+    } finally {
+        await session.endSession();
+    }
+};
+
+
+
+const createOfflineBooking = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const { bookingType, bedId, resourceId, doctorId, ambulanceId, bloodId, patientName,
+            patientPhone, startDate, appointmentDate, quantity, paidAmount, pickupLocation, destination
+        } = req.body;
+
+        const bookingQuantity = Number(quantity || 1);
+        const receivedAmount = Number(paidAmount ?? 0);
+
+        if ( !bookingType || !patientName || typeof patientName !== "string" || !patientName.trim() ||
+            !patientPhone || typeof patientPhone !== "string" || !patientPhone.trim() )
+        {
+            return res.status(400).json({ success: false, message: "Please provide all required information" });
+        }
+
+        if (!Number.isInteger(bookingQuantity) || bookingQuantity < 1) {
+            return res.status(400).json({ success: false, message: "Please enter a valid quantity" });
+        }
+
+        if (!Number.isFinite(receivedAmount) || receivedAmount < 0) {
+            return res.status(400).json({ success: false, message: "Please enter a valid paid amount" });
+        }
+
+        const user = await UserModel.findById(req.user._id);
+
+        if (!user || !user.hospitalId) {
+            return res.status(403).json({ success: false, message: "Hospital access denied" });
+        }
+
+        const hospital = await HospitalModel.findOne({
+            _id: user.hospitalId,
+            status: "approved"
+        });
+
+        if (!hospital) {
+            return res.status(400).json({ success: false, message: "Hospital is not approved" });
+        }
+
+        let unitPrice = 0;
+        let totalAmount = 0;
+        let baseFare = 0;
+        let distanceKm = 0;
+        let extraBookingData = {};
+        let inventoryUpdate = null;
+
+        if (bookingType === "Bed") {
+            if (!bedId || !startDate) {
+                return res.status(400).json({ success: false, message: "Please provide bed and admission date" });
+            }
+
+            const start = new Date(startDate);
+
+            if (isNaN(start.getTime())) {
+                return res.status(400).json({ success: false, message: "Invalid admission date" });
+            }
+
+            const bed = await BedModel.findOne({ _id: bedId, hospitalId: user.hospitalId });
+
+            if (!bed) {
+                return res.status(404).json({ success: false, message: "Bed not found in your hospital" });
+            }
+
+            unitPrice = Number(bed.pricePerDay);
+            totalAmount = unitPrice * bookingQuantity;
+
+            inventoryUpdate = {
+                model: BedModel,
+                filter: {
+                    _id: bed._id,
+                    hospitalId: user.hospitalId,
+                    availableBeds: { $gte: bookingQuantity }
+                },
+                update: {
+                    $inc: {
+                        availableBeds: -bookingQuantity,
+                        occupiedBeds: bookingQuantity
+                    }
+                }
+            };
+
+            extraBookingData = {
+                bedId: bed._id,
+                startDate: start,
+                duration: 1,
+                durationUnit: "Day"
+            };
+        }
+
+        else if (bookingType === "MedicalResource") {
+            if (!resourceId) {
+                return res.status(400).json({ success: false, message: "Please select a medical resource" });
+            }
+
+            const resource = await MedicalResourceModel.findOne({ _id: resourceId, hospitalId: user.hospitalId });
+
+            if (!resource) {
+                return res.status(404).json({ success: false, message: "Medical resource not found in your hospital" });
+            }
+
+            unitPrice = Number(resource.pricePerHour);
+            totalAmount = unitPrice * bookingQuantity;
+
+            inventoryUpdate = {
+                model: MedicalResourceModel,
+                filter: {
+                    _id: resource._id,
+                    hospitalId: user.hospitalId,
+                    availableMedicalResource: { $gte: bookingQuantity }
+                },
+                update: {
+                    $inc: {
+                        availableMedicalResource: -bookingQuantity,
+                        occupiedMedicalResource: bookingQuantity
+                    }
+                }
+            };
+
+            extraBookingData = { resourceId: resource._id, duration: 1, durationUnit: "Hour" };
+        }
+
+        else if (bookingType === "Doctor") {
+            if (!doctorId || !appointmentDate) {
+                return res.status(400).json({ success: false, message: "Please provide doctor and appointment date" });
+            }
+
+            const doctor = await DoctorModel.findOne({
+                _id: doctorId, hospitalId: user.hospitalId, available: true
+            });
+
+            if (!doctor) {
+                return res.status(404).json({ success: false, message: "Doctor is not available in your hospital" });
+            }
+
+            const appointment = new Date(appointmentDate);
+
+            if (isNaN(appointment.getTime()) || appointment <= new Date()) {
+                return res.status(400).json({ success: false, message: "Please provide a valid appointment date" });
+            }
+
+            const existingBooking = await BookingModel.findOne({
+                doctorId: doctor._id,
+                appointmentDate: appointment,
+                bookingStatus: { $in: ["Pending", "Accepted"] }
+            });
+
+            if (existingBooking) {
+                return res.status(400).json({ success: false, message: "Doctor already has a booking at this time" });
+            }
+
+            unitPrice = Number(doctor.appointmentFee);
+            totalAmount = unitPrice;
+
+            extraBookingData = {
+                doctorId: doctor._id,
+                appointmentDate: appointment,
+                quantity: 1
+            };
+        }
+
+        else if (bookingType === "Ambulance") {
+            if ( !ambulanceId || !pickupLocation || !destination || typeof pickupLocation !== "string" ||
+                typeof destination !== "string" || !pickupLocation.trim() || !destination.trim() )
+            {
+                return res.status(400).json({ success: false, message: "Please provide ambulance, pickup and destination" });
+            }
+
+            const ambulance = await AmbulanceModel.findOne({ _id: ambulanceId, hospitalId: user.hospitalId, availabilityStatus: "Available" });
+
+            if (!ambulance) {
+                return res.status(404).json({ success: false, message: "Ambulance is not available in your hospital" });
+            }
+
+            distanceKm = await getRoadDistance( pickupLocation.trim(), destination.trim() );
+
+            baseFare = Number(ambulance.baseFare);
+            unitPrice = Number(ambulance.pricePerKm);
+            totalAmount = baseFare + (distanceKm * unitPrice);
+
+            inventoryUpdate = {
+                model: AmbulanceModel,
+                filter: {
+                    _id: ambulance._id,
+                    hospitalId: user.hospitalId,
+                    availabilityStatus: "Available"
+                },
+                update: {
+                    $set: {
+                        availabilityStatus: "Unavailable"
+                    }
+                }
+            };
+
+            extraBookingData = {
+                ambulanceId: ambulance._id,
+                pickupLocation: pickupLocation.trim(),
+                destination: destination.trim(),
+                distanceKm,
+                quantity: 1
+            };
+        }
+
+        else if (bookingType === "Blood") {
+            if (!bloodId) {
+                return res.status(400).json({ success: false, message: "Please select blood" });
+            }
+
+            const blood = await BloodModel.findOne({ _id: bloodId, hospitalId: user.hospitalId });
+
+            if (!blood) {
+                return res.status(404).json({ success: false, message: "Blood record not found in your hospital" });
+            }
+
+            unitPrice = Number(blood.pricePerBag);
+            totalAmount = unitPrice * bookingQuantity;
+
+            inventoryUpdate = {
+                model: BloodModel,
+                filter: {
+                    _id: blood._id,
+                    hospitalId: user.hospitalId,
+                    availableBags: { $gte: bookingQuantity }
+                },
+                update: {
+                    $inc: {
+                        availableBags: -bookingQuantity
+                    }
+                }
+            };
+
+            extraBookingData = {
+                bloodId: blood._id
+            };
+        }
+
+        else {
+            return res.status(400).json({ success: false, message: "Invalid booking type" });
+        }
+
+        if ( !Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(totalAmount) || totalAmount < 0 )
+        {
+            return res.status(400).json({ success: false, message: "Invalid service price" });
+        }
+
+        if (receivedAmount > totalAmount) {
+            return res.status(400).json({ success: false,
+                message: "Paid amount cannot be greater than initial booking amount"
+            });
+        }
+
+        if (bookingType === "Ambulance" && (!Number.isFinite(baseFare) || baseFare < 0)) {
+            return res.status(400).json({ success: false, message: "Invalid ambulance fare" });
+        }
+
+        await session.withTransaction(async () => {
+            if (inventoryUpdate) {
+                const result = await inventoryUpdate.model.updateOne(
+                    inventoryUpdate.filter,
+                    inventoryUpdate.update,
+                    { session }
+                );
+
+                if (result.modifiedCount !== 1) {
+                    throw new Error("Resource is no longer available");
+                }
+            }
+
+            const booking = await BookingModel.create([{
+                userId: null,
+                hospitalId: user.hospitalId,
+                bookingType,
+                bookingSource: "Offline",
+                createdBy: user._id,
+                patientName: patientName.trim(),
+                patientPhone: patientPhone.trim(),
+                quantity: bookingQuantity,
+                unitPrice,
+                baseFare,
+                totalAmount,
+                paidAmount: receivedAmount,
+                paymentStatus: receivedAmount === 0 ? "Pending" : "Partially Paid",
+                bookingStatus: "Accepted",
+                acceptedAt: new Date(),
+                ...extraBookingData
+            }], { session });
+
+            extraBookingData = booking[0];
+        });
+
+        return res.status(201).json({
+            success: true, message: "Offline booking created successfully",
+            booking: extraBookingData
+        });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message || "Something went wrong" });
+    } finally {
+        await session.endSession();
+    }
+};
+
+
+
+const collectOfflinePayment = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const { amountReceived } = req.body;
+
+        const receivedAmount = Number(amountReceived);
+
+        if (!Number.isFinite(receivedAmount) || receivedAmount <= 0) {
+            return res.status(400).json({ success: false, message: "Enter a valid payment amount" });
+        }
+
+        const user = await UserModel.findById(req.user._id);
+
+        if (!user || !user.hospitalId) {
+            return res.status(403).json({ success: false, message: "Hospital information not found" });
+        }
+
+        let updatedBooking;
+        let dueAmount;
+
+        await session.withTransaction(async () => {
+
+            const booking = await BookingModel.findOne({
+                _id: req.params.bookingId,
+                hospitalId: user.hospitalId,
+                bookingSource: "Offline",
+                bookingStatus: "Completed"
+            }).session(session);
+
+            if (!booking) {
+                throw new Error("Completed offline booking not found");
+            }
+
+            const totalAmount = Number(booking.totalAmount || 0);
+            const paidAmount = Number(booking.paidAmount || 0);
+
+            if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+                throw new Error("Invalid total amount");
+            }
+
+            if (!Number.isFinite(paidAmount) || paidAmount < 0) {
+                throw new Error("Invalid paid amount");
+            }
+
+            dueAmount = totalAmount - paidAmount;
+
+            if (dueAmount <= 0) {
+                throw new Error("No due payment remaining");
+            }
+
+            if (receivedAmount > dueAmount) {
+                throw new Error("Payment cannot be greater than due amount");
+            }
+
+            booking.paidAmount = paidAmount + receivedAmount;
+
+            if (booking.paidAmount === totalAmount) {
+                booking.paymentStatus = "Paid";
+            } else {
+                booking.paymentStatus = "Partially Paid";
+            }
+
+            await booking.save({ session });
+
+            updatedBooking = booking;
+
+            dueAmount = totalAmount - Number(booking.paidAmount);
+        });
+
+        return res.status(200).json({
+            success: true, message: "Payment collected successfully",
+            booking: updatedBooking, dueAmount
+        });
+
+    } catch (error) {
+
+        const statusCode = error.message === "Completed offline booking not found" ? 404 : 400;
+
+        return res.status(statusCode).json({ success: false, message: error.message || "Something went wrong" });
+
+    } finally {
+        await session.endSession();
+    }
+};
+
+
+module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings};

@@ -3,14 +3,28 @@ const express = require("express");
 const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
-const { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus } = require("../controllers/bookingController");
+const permissionMiddleware = require("../middleware/permissionMiddlewareForaccess");
+const { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings } = require("../controllers/bookingController");
+const { initiatePayment, paymentResponse } = require("../controllers/paymentController");
 
 router.post("/create", authMiddleware, createBooking);
 
 router.get("/my-bookings", authMiddleware, getMyBookings);
 
-router.get("/hospital-bookings", authMiddleware, getHospitalBookings);
+router.get("/hospital-bookings", authMiddleware, permissionMiddleware("View Hospital Bookings"), getHospitalBookings);
 
-router.put("/update-status/:bookingId", authMiddleware, updateBookingStatus);
+router.put("/update-status/:bookingId", authMiddleware,  permissionMiddleware("Update Booking Status"), updateBookingStatus);
+
+router.post("/initiate-payment", authMiddleware, initiatePayment);
+
+router.post("/payment-response", paymentResponse);
+
+router.get("/payment-response", paymentResponse);
+
+router.post( "/offline-create", authMiddleware, permissionMiddleware("Create Offline Booking"), createOfflineBooking );
+
+router.put("/collect-payment/:bookingId", authMiddleware, permissionMiddleware("Update Booking Status"), collectOfflinePayment);
+
+router.get("/expire-unpaid-bookings", expireUnpaidBookings);
 
 module.exports = router;
