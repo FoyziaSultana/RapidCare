@@ -7,6 +7,7 @@ const AmbulanceModel = require("../models/ambulanceModel");
 const BloodModel = require("../models/bloodModel");
 const HospitalModel = require("../models/HospitalRegisterModel");
 const UserModel = require("../models/userSchema");
+const NotificationModel = require("../models/notificationModel");
 
 const getRoadDistance = async (pickupLocation, destination) => {
     const response = await fetch(
@@ -422,7 +423,7 @@ const updateBookingStatus = async (req, res) => {
                         throw new Error("Booking cannot be completed before the admission date");
                     }
 
-                    const duration = Math.max( 1, Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) );
+                    const duration = Math.max(1, Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)));
 
                     const bed = await BedModel.findOneAndUpdate(
                         {
@@ -453,7 +454,7 @@ const updateBookingStatus = async (req, res) => {
                     const startDate = new Date(booking.acceptedAt || booking.createdAt);
                     const endDate = new Date();
 
-                    const duration = Math.max( 1, Math.ceil((endDate - startDate) / (1000 * 60 * 60)) );
+                    const duration = Math.max(1, Math.ceil((endDate - startDate) / (1000 * 60 * 60)));
 
                     const resource = await MedicalResourceModel.findOneAndUpdate(
                         {
@@ -607,6 +608,42 @@ const updateBookingStatus = async (req, res) => {
             booking.bookingStatus = bookingStatus;
 
             await booking.save({ session });
+
+            if (booking.userId) {
+                const hospital = await HospitalModel.findById(booking.hospitalId).session(session);
+                if (!hospital) {
+                    throw new Error("Hospital not found");
+                }
+                const notificationDetails = {
+                    Accepted: {
+                        title: "Booking Accepted",
+                        message: `Your ${booking.bookingType} booking has been accepted by ${hospital.hospitalName}.`
+                    },
+                    Rejected: {
+                        title: "Booking Rejected",
+                        message: `Your ${booking.bookingType} booking has been rejected by ${hospital.hospitalName}.`
+                    },
+                    Completed: {
+                        title: "Booking Completed",
+                        message: `Your ${booking.bookingType} booking at ${hospital.hospitalName} has been successfully completed. Thank you for trusting RapidCare.`
+                    },
+                    Cancelled: {
+                        title: "Booking Cancelled",
+                        message: `Your ${booking.bookingType} booking has been cancelled.`
+                    }
+                };
+
+                await NotificationModel.create([{
+                    userId: booking.userId,
+                    hospitalId: booking.hospitalId,
+                    bookingId: booking._id,
+                    title: notificationDetails[bookingStatus].title,
+                    message: notificationDetails[bookingStatus].message,
+                    type: `Booking ${bookingStatus}`,
+                    isRead: false
+                }], { session });
+
+            }
 
             updatedBooking = booking;
         });
@@ -770,9 +807,8 @@ const createOfflineBooking = async (req, res) => {
         const bookingQuantity = Number(quantity || 1);
         const receivedAmount = Number(paidAmount ?? 0);
 
-        if ( !bookingType || !patientName || typeof patientName !== "string" || !patientName.trim() ||
-            !patientPhone || typeof patientPhone !== "string" || !patientPhone.trim() )
-        {
+        if (!bookingType || !patientName || typeof patientName !== "string" || !patientName.trim() ||
+            !patientPhone || typeof patientPhone !== "string" || !patientPhone.trim()) {
             return res.status(400).json({ success: false, message: "Please provide all required information" });
         }
 
@@ -921,9 +957,8 @@ const createOfflineBooking = async (req, res) => {
         }
 
         else if (bookingType === "Ambulance") {
-            if ( !ambulanceId || !pickupLocation || !destination || typeof pickupLocation !== "string" ||
-                typeof destination !== "string" || !pickupLocation.trim() || !destination.trim() )
-            {
+            if (!ambulanceId || !pickupLocation || !destination || typeof pickupLocation !== "string" ||
+                typeof destination !== "string" || !pickupLocation.trim() || !destination.trim()) {
                 return res.status(400).json({ success: false, message: "Please provide ambulance, pickup and destination" });
             }
 
@@ -933,7 +968,7 @@ const createOfflineBooking = async (req, res) => {
                 return res.status(404).json({ success: false, message: "Ambulance is not available in your hospital" });
             }
 
-            distanceKm = await getRoadDistance( pickupLocation.trim(), destination.trim() );
+            distanceKm = await getRoadDistance(pickupLocation.trim(), destination.trim());
 
             baseFare = Number(ambulance.baseFare);
             unitPrice = Number(ambulance.pricePerKm);
@@ -999,13 +1034,13 @@ const createOfflineBooking = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid booking type" });
         }
 
-        if ( !Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(totalAmount) || totalAmount < 0 )
-        {
+        if (!Number.isFinite(unitPrice) || unitPrice < 0 || !Number.isFinite(totalAmount) || totalAmount < 0) {
             return res.status(400).json({ success: false, message: "Invalid service price" });
         }
 
         if (receivedAmount > totalAmount) {
-            return res.status(400).json({ success: false,
+            return res.status(400).json({
+                success: false,
                 message: "Paid amount cannot be greater than initial booking amount"
             });
         }
@@ -1150,4 +1185,4 @@ const collectOfflinePayment = async (req, res) => {
 };
 
 
-module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings};
+module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings };
