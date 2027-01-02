@@ -71,7 +71,7 @@ function MyBookings() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `${import.meta.env.VITE_API_URL}/booking/update-status/${bookingId}`,
+                `${import.meta.env.VITE_API_URL}/booking/cancel-my-booking/${bookingId}`,
                 {
                     method: "PUT",
                     headers: {

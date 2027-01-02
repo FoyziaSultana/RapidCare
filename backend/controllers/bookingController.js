@@ -241,6 +241,43 @@ const getMyBookings = async (req, res) => {
     }
 };
 
+
+const cancelMyBooking = async (req, res) => {
+    try {
+        const booking = await BookingModel.findOne({
+            _id: req.params.bookingId,
+            userId: req.user._id,
+            bookingSource: "Online"
+        });
+
+        if (!booking) {
+            return res.status(404).json({ success: false, message: "Booking not found" });
+        }
+
+        if (booking.bookingStatus !== "Pending") {
+            return res.status(400).json({ success: false, message: "Only pending bookings can be cancelled" });
+        }
+
+        booking.bookingStatus = "Cancelled";
+        await booking.save();
+
+        await NotificationModel.create({
+            userId: req.user._id,
+            hospitalId: booking.hospitalId,
+            bookingId: booking._id,
+            title: "Booking Cancelled",
+            message: `Your ${booking.bookingType} booking has been cancelled successfully.`,
+            type: "Booking Cancelled",
+            isRead: false
+        });
+
+        return res.status(200).json({ success: true, message: "Booking cancelled successfully", booking });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message:"Something went wrong" });
+    }
+};
+
 const getHospitalBookings = async (req, res) => {
     try {
         const user = await UserModel.findById(req.user._id);
@@ -266,7 +303,6 @@ const getHospitalBookings = async (req, res) => {
         return res.status(500).json({ success: false, message: error.message || "Something went wrong" });
     }
 };
-
 
 
 const updateBookingStatus = async (req, res) => {
@@ -1231,4 +1267,4 @@ const collectOfflinePayment = async (req, res) => {
 };
 
 
-module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings };
+module.exports = { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings, cancelMyBooking  };

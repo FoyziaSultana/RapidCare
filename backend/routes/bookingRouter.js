@@ -4,7 +4,7 @@ const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
 const permissionMiddleware = require("../middleware/permissionMiddlewareForaccess");
-const { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings } = require("../controllers/bookingController");
+const { createBooking, getMyBookings, getHospitalBookings, updateBookingStatus, createOfflineBooking, collectOfflinePayment, expireUnpaidBookings, cancelMyBooking } = require("../controllers/bookingController");
 const { initiatePayment, paymentResponse } = require("../controllers/paymentController");
 
 router.post("/create", authMiddleware, createBooking);
@@ -26,5 +26,7 @@ router.post( "/offline-create", authMiddleware, permissionMiddleware("Create Off
 router.put("/collect-payment/:bookingId", authMiddleware, permissionMiddleware("Update Booking Status"), collectOfflinePayment);
 
 router.get("/expire-unpaid-bookings", expireUnpaidBookings);
+
+router.put("/cancel-my-booking/:bookingId", authMiddleware, cancelMyBooking);
 
 module.exports = router;
