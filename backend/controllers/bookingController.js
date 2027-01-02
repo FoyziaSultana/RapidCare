@@ -288,6 +288,7 @@ const updateBookingStatus = async (req, res) => {
         }
 
         let updatedBooking;
+        let finalBookingStatus = bookingStatus;
 
         await session.withTransaction(async () => {
 
@@ -317,6 +318,20 @@ const updateBookingStatus = async (req, res) => {
                 }
             } else {
                 throw new Error("Booking status cannot be changed");
+            }
+
+            if (
+                booking.bookingSource === "Online" &&
+                ["Bed", "MedicalResource"].includes(booking.bookingType) &&
+                booking.endDate
+            ) {
+                if (bookingStatus === "Completed") {
+                    throw new Error("Usage has already ended and final bill has already been generated");
+                }
+
+                if (bookingStatus === "Cancelled") {
+                    throw new Error("Booking cannot be cancelled after usage has ended");
+                }
             }
 
             if (oldStatus === "Pending" && bookingStatus === "Accepted") {
@@ -448,6 +463,10 @@ const updateBookingStatus = async (req, res) => {
                     booking.duration = duration;
                     booking.durationUnit = "Day";
                     booking.totalAmount = booking.unitPrice * duration * bookingQuantity;
+
+                    if (booking.bookingSource === "Online") {
+                        booking.paymentDeadline = null;
+                    }
                 }
 
                 else if (booking.bookingType === "MedicalResource") {
@@ -479,6 +498,10 @@ const updateBookingStatus = async (req, res) => {
                     booking.duration = duration;
                     booking.durationUnit = "Hour";
                     booking.totalAmount = booking.unitPrice * duration * bookingQuantity;
+
+                    if (booking.bookingSource === "Online") {
+                        booking.paymentDeadline = null;
+                    }
                 }
 
                 else if (booking.bookingType === "Ambulance") {
@@ -520,6 +543,14 @@ const updateBookingStatus = async (req, res) => {
                     booking.paymentStatus = "Partially Paid";
                 } else {
                     booking.paymentStatus = "Paid";
+                }
+
+                if (
+                    booking.bookingSource === "Online" &&
+                    ["Bed", "MedicalResource"].includes(booking.bookingType) &&
+                    paidAmount < totalAmount
+                ) {
+                    finalBookingStatus = "Accepted";
                 }
             }
 
@@ -605,7 +636,7 @@ const updateBookingStatus = async (req, res) => {
                 }
             }
 
-            booking.bookingStatus = bookingStatus;
+            booking.bookingStatus = finalBookingStatus;
 
             await booking.save({ session });
 
@@ -614,6 +645,9 @@ const updateBookingStatus = async (req, res) => {
                 if (!hospital) {
                     throw new Error("Hospital not found");
                 }
+
+                const dueAmount = Math.max(0, Number(booking.totalAmount || 0) - Number(booking.paidAmount || 0));
+
                 const notificationDetails = {
                     Accepted: {
                         title: "Booking Accepted",
@@ -629,19 +663,27 @@ const updateBookingStatus = async (req, res) => {
                         title: "Booking Completed",
                         message: `Your ${booking.bookingType} booking at ${hospital.hospitalName} has been successfully completed. Thank you for trusting RapidCare.`
                     },
+                    "Payment Due": {
+                        title: "Final Payment Due",
+                        message: `Your ${booking.bookingType} usage at ${hospital.hospitalName} has ended. Your final bill is ৳${booking.totalAmount}. You have already paid ৳${booking.paidAmount || 0}. Please pay the remaining ৳${dueAmount} from My Bookings.`
+                    },
                     Cancelled: {
                         title: "Booking Cancelled",
                         message: `Your ${booking.bookingType} booking has been cancelled.`
                     }
                 };
 
+                const notificationType = finalBookingStatus === "Accepted" && booking.endDate
+                    ? "Payment Due"
+                    : finalBookingStatus;
+
                 await NotificationModel.create([{
                     userId: booking.userId,
                     hospitalId: booking.hospitalId,
                     bookingId: booking._id,
-                    title: notificationDetails[bookingStatus].title,
-                    message: notificationDetails[bookingStatus].message,
-                    type: `Booking ${bookingStatus}`,
+                    title: notificationDetails[notificationType].title,
+                    message: notificationDetails[notificationType].message,
+                    type: `Booking ${notificationType}`,
                     isRead: false
                 }], { session });
 
@@ -654,7 +696,9 @@ const updateBookingStatus = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: `Booking ${bookingStatus.toLowerCase()} successfully`,
+            message: finalBookingStatus === "Accepted" && updatedBooking.endDate
+                ? "Usage completed. Remaining payment is due"
+                : `Booking ${finalBookingStatus.toLowerCase()} successfully`,
             booking: updatedBooking,
             dueAmount
         });

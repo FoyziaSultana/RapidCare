@@ -156,6 +156,33 @@ const bookingSchema = new mongoose.Schema({
     moneybagTransactionId: {
         type: String
     },
+    
+    paymentTransactions: [
+        {
+            orderId: {
+                type: String
+            },
+
+            transactionId: {
+                type: String
+            },
+
+            amount: {
+                type: Number,
+                required: true
+            },
+
+            paidAt: {
+                type: Date,
+                default: Date.now
+            },
+
+            receiptEmailSent: {
+                type: Boolean,
+                default: false
+            }
+        }
+    ],
 
     receiptEmailSent: {
         type: Boolean,

@@ -1,7 +1,7 @@
 
 const PDFDocument = require("pdfkit");
 
-const generateReceipt = (booking, user, transactionId) => {
+const generateReceipt = (booking, user, transactionId, transaction) => {
     return new Promise((resolve, reject) => {
         try {
             const doc = new PDFDocument({
@@ -178,39 +178,40 @@ const generateReceipt = (booking, user, transactionId) => {
             drawRow("Booking Type", booking.bookingType, 440);
             drawRow("Booking Date", formatDate(booking.createdAt), 467);
 
-            drawSection("Payment Details", 490, 110, "payment");
+            drawSection("Payment Details", 490, 130, "payment");
 
             drawRow("Transaction ID", transactionId, 548);
-            drawRow("Payment Date", formatDate(booking.updatedAt), 575);
+            drawRow("Payment Date", formatDate(transaction?.paidAt), 575);
+            drawRow("Payment Amount", `BDT ${Number(transaction?.amount || 0).toFixed(2)}`, 602);
 
-            doc.roundedRect(35, 605, 525, 100, 13)
+            doc.roundedRect(35, 635, 525, 80, 13)
                 .fill(light);
 
             doc.font("Helvetica-Bold")
                 .fontSize(16)
                 .fillColor(dark)
-                .text("TOTAL PAID", 55, 625);
+                .text("TOTAL PAID", 55, 655);
 
             doc.font("Helvetica-Bold")
                 .fontSize(27)
                 .fillColor(teal)
                 .text(
-                    `BDT ${Number(booking.totalAmount).toFixed(2)}`,
+                    `BDT ${Number(transaction?.amount || 0).toFixed(2)}`,
                     55,
-                    653
+                    680
                 );
 
-            doc.moveTo(340, 620)
-                .lineTo(340, 690)
+            doc.moveTo(340, 645)
+                .lineTo(340, 705)
                 .lineWidth(1)
                 .strokeColor(border)
                 .stroke();
 
-            doc.circle(380, 655, 17).fill(green);
+            doc.circle(380, 675, 17).fill(green);
 
-            doc.moveTo(372, 655)
-                .lineTo(378, 661)
-                .lineTo(389, 648)
+            doc.moveTo(372, 675)
+                .lineTo(378, 681)
+                .lineTo(389, 668)
                 .lineWidth(3)
                 .strokeColor("#ffffff")
                 .stroke();
@@ -218,12 +219,12 @@ const generateReceipt = (booking, user, transactionId) => {
             doc.font("Helvetica-Bold")
                 .fontSize(11)
                 .fillColor(dark)
-                .text("Payment Status", 408, 641);
+                .text("Payment Status", 408, 661);
 
             doc.font("Helvetica-Bold")
                 .fontSize(12)
                 .fillColor(green)
-                .text("Successfully Paid", 408, 660);
+                .text("Successfully Paid", 408, 680);
 
             doc.moveTo(40, 745)
                 .lineTo(235, 745)

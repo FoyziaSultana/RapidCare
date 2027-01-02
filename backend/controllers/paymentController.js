@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 const BookingModel = require("../models/bookingModel");
 const UserModel = require("../models/userSchema");
@@ -9,18 +8,21 @@ const MONEYBAG_URL = "https://sandbox.api.moneybag.com.bd";
 const FRONTEND_URL = process.env.FRONTEND_URL || "https://rapid-care-6lln.vercel.app";
 const BACKEND_URL = process.env.BACKEND_URL || "https://rapid-care-phi.vercel.app";
 
-const sendBookingReceipt = async (booking) => {
-    if (booking.receiptEmailSent) {
-        return;
-    }
-
+const sendBookingReceipt = async (booking, transactionId) => {
     const updatedBooking = await BookingModel.findOneAndUpdate(
         {
             _id: booking._id,
-            receiptEmailSent: false
+            paymentTransactions: {
+                $elemMatch: {
+                    transactionId: transactionId,
+                    receiptEmailSent: false
+                }
+            }
         },
         {
-            $set: { receiptEmailSent: true }
+            $set: {
+                "paymentTransactions.$.receiptEmailSent": true
+            }
         },
         { new: true }
     );
@@ -36,10 +38,15 @@ const sendBookingReceipt = async (booking) => {
             throw new Error("User not found");
         }
 
+        const transaction = updatedBooking.paymentTransactions.find(
+            item => String(item.transactionId) === String(transactionId)
+        );
+
         const receiptBuffer = await generateReceipt(
-            booking,
+            updatedBooking,
             user,
-            booking.moneybagTransactionId
+            transactionId,
+            transaction
         );
 
         await sendEmail({
@@ -49,16 +56,24 @@ const sendBookingReceipt = async (booking) => {
             text: "Your payment was successful. Your receipt is attached.",
             attachments: [
                 {
-                    filename: `RapidCare-Receipt-${booking._id}.pdf`,
+                    filename: `RapidCare-Receipt-${booking._id}-${transactionId}.pdf`,
                     content: receiptBuffer,
                     contentType: "application/pdf"
                 }
             ]
         });
     } catch (error) {
-        await BookingModel.findByIdAndUpdate(booking._id, {
-            $set: { receiptEmailSent: false }
-        });
+        await BookingModel.updateOne(
+            {
+                _id: booking._id,
+                "paymentTransactions.transactionId": transactionId
+            },
+            {
+                $set: {
+                    "paymentTransactions.$.receiptEmailSent": false
+                }
+            }
+        );
     }
 };
 
@@ -78,21 +93,25 @@ const initiatePayment = async (req, res) => {
             });
         }
 
-        if (booking.paymentStatus === "Paid") {
+        if (booking.bookingStatus !== "Accepted") {
             return res.status(400).json({
                 success: false,
-                message: "Payment already completed"
+                message: "Payment is only available after hospital acceptance"
             });
         }
 
-        if (booking.bookingType === "Ambulance" && booking.bookingStatus !== "Accepted") {
+        const totalAmount = Number(booking.totalAmount || 0);
+        const paidAmount = Number(booking.paidAmount || 0);
+        const dueAmount = Math.max(0, totalAmount - paidAmount);
+
+        if (dueAmount <= 0) {
             return res.status(400).json({
                 success: false,
-                message: "Ambulance booking must be accepted before payment"
+                message: "No payment is due"
             });
         }
 
-        if (booking.totalAmount < 10 || booking.totalAmount > 1000000) {
+        if (dueAmount < 10 || dueAmount > 1000000) {
             return res.status(400).json({
                 success: false,
                 message: "Payment amount must be between 10 and 1000000 BDT"
@@ -119,14 +138,13 @@ const initiatePayment = async (req, res) => {
 
         booking.moneybagOrderId = orderId;
         booking.moneybagSessionId = undefined;
-        booking.moneybagTransactionId = undefined;
         await booking.save();
 
         const callbackUrl = `${BACKEND_URL}/booking/payment-response?order_id=${orderId}`;
 
         const paymentData = {
             order_id: orderId,
-            order_amount: Number(booking.totalAmount).toFixed(2),
+            order_amount: dueAmount.toFixed(2),
             currency: "BDT",
             order_description: `RapidCare ${booking.bookingType} Booking`,
             checkout_source: "WEBSITE_CHECKOUT",
@@ -168,7 +186,9 @@ const initiatePayment = async (req, res) => {
         return res.status(200).json({
             success: true,
             checkoutUrl: responseData.data.checkout_url,
-            orderId: orderId
+            orderId: orderId,
+            paymentAmount: dueAmount,
+            dueAmount: dueAmount
         });
 
     } catch (error) {
@@ -199,7 +219,11 @@ const paymentResponse = async (req, res) => {
             return res.redirect(failureUrl);
         }
 
-        if (String(booking.moneybagTransactionId) === String(transactionId)) {
+        const existingTransaction = booking.paymentTransactions?.find(
+            transaction => String(transaction.transactionId) === String(transactionId)
+        );
+
+        if (existingTransaction) {
             return res.redirect(
                 `${FRONTEND_URL}/payment-result?status=success&bookingId=${booking._id}`
             );
@@ -220,7 +244,9 @@ const paymentResponse = async (req, res) => {
         const paymentData = responseData.data;
 
         const verifiedAmount = Number(paymentData?.amount);
-        const expectedAmount = Number(booking.totalAmount);
+        const currentPaidAmount = Number(booking.paidAmount || 0);
+        const totalAmount = Number(booking.totalAmount || 0);
+        const expectedAmount = Math.max(0, totalAmount - currentPaidAmount);
 
         if (
             response.ok &&
@@ -232,24 +258,34 @@ const paymentResponse = async (req, res) => {
             String(paymentData.order_id) === String(booking.moneybagOrderId) &&
             Number.isFinite(verifiedAmount) &&
             verifiedAmount > 0 &&
-            verifiedAmount === expectedAmount &&
+            Math.round(verifiedAmount * 100) === Math.round(expectedAmount * 100) &&
             paymentData.currency === "BDT"
         ) {
-            const currentPaidAmount = Number(booking.paidAmount || 0);
-
             booking.paidAmount = currentPaidAmount + verifiedAmount;
 
-            if (booking.paidAmount >= expectedAmount) {
+            if (booking.paidAmount >= totalAmount) {
                 booking.paymentStatus = "Paid";
+
+                if (booking.endDate && booking.bookingStatus === "Accepted") {
+                    booking.bookingStatus = "Completed";
+                }
             } else {
                 booking.paymentStatus = "Partially Paid";
             }
 
             booking.moneybagTransactionId = transactionId;
 
+            booking.paymentTransactions.push({
+                orderId: orderId,
+                transactionId: transactionId,
+                amount: verifiedAmount,
+                paidAt: new Date(),
+                receiptEmailSent: false
+            });
+
             await booking.save();
 
-            await sendBookingReceipt(booking);
+            await sendBookingReceipt(booking, transactionId);
 
             return res.redirect(
                 `${FRONTEND_URL}/payment-result?status=success&bookingId=${booking._id}`

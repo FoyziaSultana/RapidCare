@@ -293,14 +293,20 @@ function MyBookings() {
 
                                 </div>
 
-                                {booking.paymentStatus === "Pending" &&
-                                    booking.bookingStatus !== "Cancelled" &&
-                                    booking.bookingStatus !== "Rejected" &&
-                                    (booking.bookingType !== "Ambulance" || booking.bookingStatus === "Accepted") && (
+                                {booking.paymentStatus !== "Paid" &&
+                                    booking.bookingStatus === "Accepted" && (
                                         <button className="pay-booking-button" onClick={() => initiatePayment(booking._id)}>
                                             <CreditCard size={17} />
                                             Pay Now
                                         </button>
+                                    )}
+
+                                {booking.bookingStatus === "Pending" &&
+                                    booking.paymentStatus === "Pending" && (
+                                        <p className="booking-extra-info">
+                                            Your booking is waiting for hospital approval.
+                                            You can make the payment after the hospital accepts your booking.
+                                        </p>
                                     )}
 
                                 {booking.bookingType === "Ambulance" &&

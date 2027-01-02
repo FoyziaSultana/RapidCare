@@ -253,7 +253,7 @@ function HospitalDetails() {
 
                 setBookingSuccess(true);
                 setBookingMessage(data.message || "Booking request submitted successfully.");
-
+                navigate("/my-bookings");
                 getBeds();
                 getDoctors();
                 getMedicalResources();
