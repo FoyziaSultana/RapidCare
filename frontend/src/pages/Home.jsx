@@ -8,9 +8,6 @@ function Home() {
     return (
         <div>
             <Hero />
-            <BloodBank />
-            <Ambulance />
-            <About />
         </div>
     );
 }

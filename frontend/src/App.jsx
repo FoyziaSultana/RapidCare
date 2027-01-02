@@ -37,6 +37,7 @@ import MyBookings from "./pages/myBooking";
 import PaymentResult from "./pages/paymentResult";
 import OfflineBooking from "./components/DashboardComponent/offlineBooking";
 import HospitalBookingManagement from "./components/DashboardComponent/hospitalBookingManagement";
+import Footer from "./components/footer";
 
 
 function App() {
@@ -87,7 +88,7 @@ function App() {
         </Routes>
 
       </div>
-
+<Footer />
 
     </div>
   );
