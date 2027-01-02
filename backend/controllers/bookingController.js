@@ -617,7 +617,9 @@ const updateBookingStatus = async (req, res) => {
                 const notificationDetails = {
                     Accepted: {
                         title: "Booking Accepted",
-                        message: `Your ${booking.bookingType} booking has been accepted by ${hospital.hospitalName}.`
+                        message: booking.paymentDeadline
+                            ? `Your ${booking.bookingType} booking has been accepted by ${hospital.hospitalName}. Please complete your payment within 15 minutes from My Bookings to confirm your booking.`
+                            : `Your ${booking.bookingType} booking has been accepted by ${hospital.hospitalName}. You can view your booking details in My Bookings.`
                     },
                     Rejected: {
                         title: "Booking Rejected",

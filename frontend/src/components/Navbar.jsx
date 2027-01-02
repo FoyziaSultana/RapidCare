@@ -1,9 +1,9 @@
-import { Cross, Bell, UserRound, ChevronDown } from "lucide-react";
+import { Cross, UserRound, ChevronDown } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 import { useState, useEffect } from "react";
 import { isLoggedIn, logoutUser } from "../checkLoginStatus/isLoggedIn";
-
+import Notification from "./notification";
 function Navbar() {
 
     const navigate = useNavigate();
@@ -156,13 +156,7 @@ function Navbar() {
                 <div className="flex items-center gap-4">
 
 
-                    <button
-                        className=" w-9 h-9 flex items-center justify-center border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-teal-600 transition-colors duration-200 "
-                    >
-
-                        <Bell size={18} />
-
-                    </button>
+                    {loggedIn && <Notification />}
 
 
 
